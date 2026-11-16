@@ -1,9 +1,9 @@
 # AGENTS.md — TabFlow 开发说明（给 Agent 与新接手的自己）
 
 > 本文件是**项目级约定**，每次在这个仓库里干活前先读一遍。
-> 进度真相源在 OpenChamber 的「项目知识 → 计划」面板，文件存放在
-> `%USERPROFILE%\.config\openchamber\projects\<projectId>\plans\`（**不在仓库内**）；
-> 每完成一项就更新那里的计划勾选与项目待办。
+> 进度真相源：OpenChamber「项目知识 → 计划 / 待办」。
+> 仓库里的 `docs/PLAN.md` 与 `.openchamber/state/` 是**导出快照**，
+> 每阶段结束运行 `npm.cmd run state:export` 刷新；迁移只依赖这些快照。
 > 最后更新：2026-11-16
 
 ---
@@ -18,6 +18,9 @@
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
 | 打包 | `npm.cmd run build:win`（mac 需在 macOS 上执行 `build:mac`） |
+| 刷新进度快照 | `npm.cmd run state:export`（面板 → `docs/PLAN.md` + `.openchamber/state`） |
+| 导出会话记录 | `npm.cmd run history:export` |
+| 生成迁移包 | `npm.cmd run pack:migration`（输出到父目录的 zip） |
 | 分支 | `master`（Phase 0 已提交） |
 
 > **Windows 必须用 `npm.cmd`**：本机 PowerShell 执行策略禁止运行 `npm.ps1`。
@@ -66,7 +69,9 @@ src/
   components/library/     曲目列表
   components/viewer/      ChordPro 预览、工作区
 samples/                  内置示例曲库（随应用打包）
-docs/                     预留文档目录（计划已迁至 OpenChamber，不在仓库内）
+docs/                     进度快照（PLAN.md）、迁移指南、会话记录
+scripts/                  项目知识快照导出/导入、会话导出
+.openchamber/state/       项目知识快照（计划 / 待办 / 笔记）
 ```
 
 ---
@@ -130,37 +135,37 @@ docs/                     预留文档目录（计划已迁至 OpenChamber，不
 
 ---
 
-## 7. 迁移到另一台机器
+## 7. 迁移到另一台机器（只压 tabflow）
 
-- `node_modules/`、`out/`、`release/` 都在 `.gitignore` 里，**不要**打进压缩包；
-  它们含平台相关二进制，跨系统迁移会坏。
-- 迁移后执行：`npm.cmd install` → 必要时 `node node_modules/electron/install.js` → `npm.cmd run dev`。
-- `.git` 里没有账号密码，换 git 账号不影响本地文件与历史；
-  推送到新账号时只需 `git remote set-url` 并用新账号的 `user.name` / `user.email` 提交。
-- 打包命令（保留 `.git` 历史、排除依赖与产物）：
-  ```powershell
-  cd E:\personal_project
-  robocopy tabflow tabflow-migrate /E /XD node_modules out release
-  Compress-Archive -Path tabflow-migrate -DestinationPath tabflow-migrate.zip
-  Remove-Item -Recurse -Force tabflow-migrate
-  ```
+完整步骤见 [`docs/MIGRATION.md`](docs/MIGRATION.md)，这里只列约束：
 
-### 7.1 OpenChamber 自身的数据（不在仓库里）
+- 压缩包只包含 `tabflow`，**排除** `node_modules/`、`out/`、`release/`。
+- 进度、待办、计划正文、会话记录都已快照进仓库：
+  - `docs/PLAN.md` —— 计划正文快照（只读，不要手改）
+  - `.openchamber/state/context.json` + `plans/` —— 笔记 / 待办 / 计划元数据
+  - `docs/history/*.md` —— 会话记录
+- 新机器恢复顺序：
+  1. `npm.cmd install`（必要时 `node node_modules/electron/install.js`）
+  2. `node scripts/project-state.mjs import`（按新路径重算 projectId）
+  3. 在 OpenChamber 把当前文件夹添加为项目 → 检查「项目知识」
+  4. `npm.cmd run dev`
+- `.git` 不含账号密码，换 git 账号不影响历史；
+  推送时设置新的 `user.name` / `user.email` 与 remote 即可。
+- 出发前刷新快照：`npm.cmd run state:export` + `npm.cmd run history:export`。
 
-| 数据 | 位置 | 随仓库压缩包迁移 |
+### 7.1 哪些东西不在仓库里
+
+| 数据 | 位置 | 处理 |
 |---|---|---|
-| 笔记 / 待办 / 计划索引 | `%USERPROFILE%\.config\openchamber\projects\<projectId>\context.json` | ❌ 需单独拷贝 |
-| 计划正文（项目知识） | `%USERPROFILE%\.config\openchamber\projects\<projectId>\plans\*.md` | ❌ 需单独拷贝 |
-| 会话与消息 | `%USERPROFILE%\.local\share\opencode\opencode.db`（+ WAL） | ❌ 体积大，可选 |
-| 导读（Walkthrough）缓存 | `%USERPROFILE%\.config\openchamber\walkthroughs\{entries,pointers}` | ❌ 缓存，可重新生成 |
-| 应用设置 / 凭据 | `%USERPROFILE%\.config\openchamber\settings.json`、`auth.json`、`jwt-secret` | ❌ 含凭据，禁止入库 |
+| API 密钥 / 应用设置 | `%USERPROFILE%\.config\openchamber\settings.json`、`auth.json`、`jwt-secret` | 新机器重新登录；**禁止入库** |
+| 实时会话库 | `%USERPROFILE%\.local\share\opencode\opencode.db`（数百 MB） | 不迁移；用 `docs/history` 代替 |
+| 导读（Walkthrough）缓存 | `%USERPROFILE%\.config\openchamber\walkthroughs\` | 不迁移，需要时重新生成 |
+| 项目知识的本机副本 | `%USERPROFILE%\.config\openchamber\projects\<projectId>\` | 由 `project-state.mjs import` 生成 |
 
-- `projectId = 'path_' + base64url(项目绝对路径，正斜杠)`，例如
-  `E:/personal_project` → `path_RTovcGVyc29uYWxfcHJvamVjdA`。
-  换机器后路径变了，必须按新路径重算 id，并把 `context.json` 放进新 id 目录。
-- 项目知识面板：右侧栏「项目知识」→ 笔记 / 待办 / 计划；当前项目（`E:/personal_project`）已写入 Phase 1 待办与计划。
+- `projectId = 'path_' + base64url(项目绝对路径，正斜杠，盘符大写)`；
+  路径变化必须重算，脚本已内置。
 - 导读（Walkthrough）是对某次改动的 AI 引导式阅读，**不是进度记录**；
-  进度仍然只认 OpenChamber 计划与待办的勾选。
+  进度以项目知识面板与 `docs/PLAN.md` 快照为准。
 
 ---
 

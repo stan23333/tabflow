@@ -45,23 +45,28 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - Phase 4：图片拼谱（旋转 / 排序 / pdf-lib 合成）
 - Phase 5：打包图标、错误边界、性能打磨
 
-## 进度
+## 进度与迁移
 
 - Phase 0（可运行骨架）已完成并提交；Phase 1（曲库引擎）待开工。
-- 计划与待办在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」中维护，
-  数据存放在 `%USERPROFILE%\.config\openchamber\projects\<projectId>\`，
-  **不随本仓库压缩包迁移**，迁移方式见 [`AGENTS.md`](AGENTS.md) §7。
-- 给 Agent 的约定、踩坑与阶段闸门见 [`AGENTS.md`](AGENTS.md)。
+- 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
+  仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
+  阶段结束时执行 `npm.cmd run state:export` 刷新。
+- **迁移只需压缩本文件夹**：解压 → `npm.cmd install` → `node scripts/project-state.mjs import`。
+  完整步骤见 [`docs/MIGRATION.md`](docs/MIGRATION.md)。
+- 会话记录见 `docs/history/`；给 Agent 的约定、踩坑与阶段闸门见 [`AGENTS.md`](AGENTS.md)。
 
 ## 目录
 
 ```
-electron/            主进程、preload、IPC、扫描服务
-src/components/      布局、曲库列表、阅读预览
-src/store/           zustand 状态
-src/types/           共享数据模型与 window.api 契约
-samples/             内置示例曲谱（随应用打包）
-AGENTS.md            给 Agent 的项目约定与踩坑记录
+electron/              主进程、preload、IPC、扫描服务
+src/                   渲染层（React + zustand）
+samples/               内置示例曲谱（随应用打包）
+docs/PLAN.md           进度快照（由项目知识面板导出）
+docs/MIGRATION.md      换机器 / 交接步骤
+docs/history/          会话记录（Markdown）
+scripts/               项目知识快照与会话导出脚本
+.openchamber/state/    项目知识快照（计划 / 待办 / 笔记）
+AGENTS.md              给 Agent 的项目约定与踩坑记录
 ```
 
 ## 安全约定
