@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { registerLibraryIpc } from './ipc/library.ipc'
+import { registerPdfIpc } from './ipc/pdf.ipc'
 import { registerSystemIpc } from './ipc/system.ipc'
 import { disposeLibrary, initLibrary, isPathAllowed } from './services/library.service'
 
@@ -186,6 +187,7 @@ async function bootstrap(): Promise<void> {
   registerLocalFileProtocol()
   registerAppProtocol()
   registerLibraryIpc()
+  registerPdfIpc()
   registerSystemIpc()
   await prepareSampleLibrary()
   createWindow()

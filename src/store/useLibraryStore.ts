@@ -37,6 +37,8 @@ export interface SetlistTarget {
   songId?: string
 }
 
+export type AppView = 'library' | 'studio'
+
 interface LibraryState {
   songs: Song[]
   roots: LibraryRoot[]
@@ -59,6 +61,8 @@ interface LibraryState {
   previewError: string | null
   metadataSongId: string | null
   setlist: SetlistTarget | null
+  view: AppView
+  studioSongId: string | null
   bootstrap: () => Promise<void>
   applySnapshot: (snapshot: LibrarySnapshot) => void
   bindFolder: () => Promise<void>
@@ -81,6 +85,8 @@ interface LibraryState {
   closeMetadata: () => void
   openSetlist: (target: SetlistTarget) => void
   closeSetlist: () => void
+  openStudio: (songId?: string) => void
+  closeStudio: () => void
   clearError: () => void
 }
 
@@ -132,6 +138,10 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
         state.metadataSongId && snapshot.songs.some((song) => song.id === state.metadataSongId)
           ? state.metadataSongId
           : null,
+      studioSongId:
+        state.studioSongId && snapshot.songs.some((song) => song.id === state.studioSongId && !song.missing)
+          ? state.studioSongId
+          : null,
       ...(selectedChanged
         ? { previewText: null, previewError: null, previewLoading: false }
         : {})
@@ -164,6 +174,8 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     previewError: null,
     metadataSongId: null,
     setlist: null,
+    view: 'library',
+    studioSongId: null,
 
     bootstrap: async () => {
       if (bootstrapStarted) return
@@ -232,7 +244,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     },
 
     setQuery: (query) => set({ query }),
-    setFilter: (filter) => set({ filter, activePlaylistId: null }),
+    setFilter: (filter) => set({ filter, activePlaylistId: null, view: 'library' }),
     setTypeFilter: (typeFilter) => set({ typeFilter }),
     setSort: (sort) => set({ sort }),
 
@@ -275,7 +287,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
 
     openPlaylist: (playlistId) => {
       if (!get().playlists.some((playlist) => playlist.id === playlistId)) return
-      set({ filter: 'playlist', activePlaylistId: playlistId })
+      set({ filter: 'playlist', activePlaylistId: playlistId, view: 'library' })
     },
 
     createPlaylist: async (name) => {
@@ -359,6 +371,24 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     closeMetadata: () => set({ metadataSongId: null }),
     openSetlist: (target) => set({ setlist: target }),
     closeSetlist: () => set({ setlist: null }),
+
+    openStudio: (songId) => {
+      const state = get()
+      const preferred = songId ?? state.selectedId
+      const target =
+        state.songs.find(
+          (song) => song.id === preferred && song.sourceType === 'chordpro' && !song.missing
+        ) ?? state.songs.find((song) => song.sourceType === 'chordpro' && !song.missing)
+
+      if (!target) {
+        set({ error: '还没有可编辑的 ChordPro 曲谱' })
+        return
+      }
+
+      set({ view: 'studio', studioSongId: target.id, selectedId: target.id })
+    },
+
+    closeStudio: () => set({ view: 'library' }),
     clearError: () => set({ error: null })
   }
 })

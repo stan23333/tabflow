@@ -8,6 +8,7 @@ import {
   ListPlus,
   Loader2,
   Music2,
+  PenLine,
   Pencil,
   Sparkles
 } from 'lucide-react'
@@ -62,7 +63,7 @@ function WelcomePane(): JSX.Element {
       <div className="mx-auto w-full max-w-[720px] px-10 py-11">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
           <Sparkles size={10} />
-          Phase 2 · 阅读器
+          Phase 3 · 创作工坊
         </span>
 
         <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
@@ -73,7 +74,7 @@ function WelcomePane(): JSX.Element {
 
         <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
           本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与自动滚屏。
-          当前已完成常驻索引、文件监听、元数据/歌单、PDF 阅读器与实时移调。
+          当前已完成常驻索引、PDF 阅读器、ChordPro 工坊与 A4 PDF 导出。
         </p>
 
         <div className="mt-6 flex items-center gap-2">
@@ -95,8 +96,8 @@ function WelcomePane(): JSX.Element {
           <FeatureCard
             icon={<Music2 size={13} />}
             title="ChordPro 工坊"
-            description="分屏编辑器 + 实时排版预览，移调与 Capo 联动，一键导出 A4 PDF。"
-            phase="Phase 3"
+            description="分屏编辑器 + 实时预览、和弦指法图多把位、移调与 A4 PDF 导出。"
+            phase="已完成"
           />
           <FeatureCard
             icon={<FileText size={13} />}
@@ -121,9 +122,8 @@ function WelcomePane(): JSX.Element {
         <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel/60 p-3.5">
           <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
           <p className="text-[10.5px] leading-relaxed text-fg-mute">
-            已实现：常驻 JSON 索引库（原子写 + 备份）、chokidar 增量监听与改名重联、
-            元数据抽屉、收藏迁移、歌单拖拽排序、最近练习、PDF 单双页/缩放/自动滚屏、
-            阅读位置记忆与 ChordPro 实时移调。
+            已实现：常驻索引与文件监听、元数据 / 歌单 / 最近练习、PDF 单双页与自动滚屏、
+            阅读位置记忆、ChordPro 实时移调、工坊编辑、和弦指法图与 A4 PDF 导出。
           </p>
         </div>
       </div>
@@ -160,6 +160,7 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
   const previewError = useLibraryStore((state) => state.previewError)
   const openMetadata = useLibraryStore((state) => state.openMetadata)
   const openSetlist = useLibraryStore((state) => state.openSetlist)
+  const openStudio = useLibraryStore((state) => state.openStudio)
 
   const reveal = (): void => {
     void window.api.system.reveal(song.filePath)
@@ -195,6 +196,12 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
               <ListPlus size={12} />
               加入歌单
             </button>
+            {song.sourceType === 'chordpro' && (
+              <button type="button" onClick={() => openStudio(song.id)} className={actionClass}>
+                <PenLine size={12} />
+                在工坊编辑
+              </button>
+            )}
             <button type="button" onClick={() => openMetadata(song.id)} className={actionClass}>
               <Pencil size={12} />
               编辑信息

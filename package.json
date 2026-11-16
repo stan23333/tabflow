@@ -21,10 +21,12 @@
     "pack:migration": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-migration.ps1"
   },
   "dependencies": {
+    "@tombatossals/chords-db": "^0.5.1",
     "chokidar": "^4.0.3",
     "chordsheetjs": "^18.0.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "svguitar": "^2.11.0",
     "uuid": "^11.1.1"
   },
   "devDependencies": {

@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 2 已完成，Phase 3 待开工 |
+| 当前阶段 | Phase 3 已完成，Phase 4 待开工 |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
@@ -65,11 +65,14 @@ src/
   types/api.ts            window.api 的契约
   types/electron.d.ts     全局 Window 声明
   lib/pdf.ts              pdfjs worker / cmaps / local-file URL 配置
+  lib/chordpro-engine.ts  移调 / 当前调
+  lib/chord-diagrams.ts   chords-db 查询、和弦名归一化、svguitar 渲染
   store/useLibraryStore.ts  曲库状态、扫描结果、收藏、预览
   lib/                    纯函数：筛选、格式化、cn
   components/layout/      TitleBar / Sidebar / AppShell / StatusBar
   components/library/     曲目列表、元数据抽屉、歌单弹窗
   components/viewer/      PdfViewer / AutoScroller / ChordProReader / 工作区
+  components/chordpro/    ChordProStudio / SyntaxToolbar / ChordDiagramBar / PrintTemplate
 samples/                  内置示例曲库（随应用打包）
 docs/                     进度快照（PLAN.md）、迁移指南、会话记录
 scripts/                  项目知识快照导出/导入、会话导出
@@ -103,6 +106,8 @@ scripts/                  项目知识快照导出/导入、会话导出
 - 缺失文件仍在索引库里（`missing`），UI 默认过滤，状态栏显示数量。
 - PDF 阅读位置存在 `settings.readingPositions[songId]`（page / ratio / scale / mode），
   由 `library:getReadingPosition` / `library:saveReadingPosition` 读写。
+- 工坊保存：`library:writeText` 保留源文件 CRLF/BOM；另存为统一 CRLF、无 BOM，
+  目标在曲库内时由 watcher 自动入库。
 - 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
 - 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
 
@@ -126,6 +131,11 @@ scripts/                  项目知识快照导出/导入、会话导出
   生产端用 `app://tabflow/` 加载 renderer，`local-file://` 负责用户 PDF（已开 CORS）。
 - **PDF 渲染**：同一个 canvas 不能并发 `render()`；缩放或可见性变化要等旧 `RenderTask` 结束再开新任务。
 - **阅读位置**：恢复时 `scrollHeight` 可能还没算好，直接写会存成 0；用重试 + 页码兜底。
+- **chords-db**：只能导入 `lib/guitar.json`；`chords[根音]` 是**数组**，按 `suffix` 查找；
+  `frets` 是相对 `baseFret` 的品格，`-1` 表示闷音。
+- **svguitar**：`fingers` 的弦号 1 = 低音 E，6 = 高音 E；同一 canvas/SVG 重建时直接重新 draw。
+- **printToPDF**：工坊导出走主进程隐藏窗口 + 临时 HTML，字体用系统中文栈；
+  `preferCSSPageSize` 让 A4 由 CSS `@page` 控制。
 - **示例曲库路径**：`app.getAppPath()/samples`，打包时由 `electron-builder.yml` 的 `files` 带进去。
 - **索引库位置**：`app.getPath('userData')/data/library.json`；本地清空索引直接删这个文件（不要做 UI 清库入口）。
 - **chokidar 4**：主进程用命名导入 `import { watch } from 'chokidar'`，不要升到纯 ESM 的 v6。
@@ -185,6 +195,6 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 8. 下一步
 
-按 OpenChamber「项目知识 → 计划」里的 Phase 3 执行：
-ChordPro 工坊、和弦指法图、A4 printToPDF 导出。
-用户明确同意开始前不要动 Phase 3 之外的任何重构。
+按 OpenChamber「项目知识 → 计划」里的 Phase 4 执行：
+图片拼谱（导入 / 旋转 / 排序 / pdf-lib 合成 / 入库）。
+用户明确同意开始前不要动 Phase 4 之外的任何重构。

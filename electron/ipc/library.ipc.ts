@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { basename, dirname, extname, join } from 'node:path'
 import type { LibrarySnapshot, Playlist, Song, SongPatch } from '../../src/types/song'
 import {
   addLibraryRoot,
@@ -17,7 +18,9 @@ import {
   saveReadingPosition,
   setFavorite,
   subscribeLibrary,
-  updateSong
+  updateSong,
+  writeTextFile,
+  writeTextFileAs
 } from '../services/library.service'
 
 function requireId(value: unknown, label: string): string {
@@ -77,6 +80,38 @@ export function registerLibraryIpc(): void {
   ipcMain.handle('library:readText', (_event, filePath: unknown): Promise<string> => {
     return readTextFile(requireId(filePath, '文件路径'))
   })
+
+  ipcMain.handle('library:writeText', (_event, filePath: unknown, content: unknown): Promise<{ savedAt: number }> => {
+    if (typeof content !== 'string') throw new Error('内容格式无效')
+    return writeTextFile(requireId(filePath, '文件路径'), content)
+  })
+
+  ipcMain.handle(
+    'library:saveTextAs',
+    async (event, sourcePath: unknown, content: unknown): Promise<{ filePath: string; indexed: boolean } | null> => {
+      if (typeof content !== 'string') throw new Error('内容格式无效')
+      const source = requireId(sourcePath, '源文件路径')
+      const window = BrowserWindow.fromWebContents(event.sender)
+
+      const dialogOptions: Electron.SaveDialogOptions = {
+        title: '另存为 ChordPro 曲谱',
+        defaultPath: join(dirname(source), `${basename(source, extname(source))}-副本.pro`),
+        filters: [{ name: 'ChordPro 曲谱', extensions: ['pro', 'cho', 'chordpro', 'chopro', 'crd'] }]
+      }
+
+      const result = window
+        ? await dialog.showSaveDialog(window, dialogOptions)
+        : await dialog.showSaveDialog(dialogOptions)
+
+      if (result.canceled || !result.filePath) return null
+
+      let targetPath = result.filePath
+      if (!extname(targetPath)) targetPath = `${targetPath}.pro`
+
+      const written = await writeTextFileAs(targetPath, content)
+      return { filePath: targetPath, indexed: written.indexed }
+    }
+  )
 
   ipcMain.handle('library:getReadingPosition', (_event, songId: unknown) => {
     return getReadingPosition(requireId(songId, '曲目 ID'))

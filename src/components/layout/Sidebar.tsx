@@ -5,6 +5,7 @@ import {
   Library,
   ListMusic,
   Loader2,
+  PenLine,
   Plus,
   RefreshCw,
   Star
@@ -49,6 +50,8 @@ export function Sidebar(): JSX.Element {
   const playlists = useLibraryStore((state) => state.playlists)
   const filter = useLibraryStore((state) => state.filter)
   const activePlaylistId = useLibraryStore((state) => state.activePlaylistId)
+  const view = useLibraryStore((state) => state.view)
+  const openStudio = useLibraryStore((state) => state.openStudio)
   const setFilter = useLibraryStore((state) => state.setFilter)
   const openPlaylist = useLibraryStore((state) => state.openPlaylist)
   const openSetlist = useLibraryStore((state) => state.openSetlist)
@@ -78,11 +81,29 @@ export function Sidebar(): JSX.Element {
               icon={item.icon}
               label={item.label}
               count={countFor(item.key)}
-              active={filter === item.key}
+              active={view === 'library' && filter === item.key}
               onClick={() => setFilter(item.key)}
             />
           ))}
         </nav>
+
+        <button
+          type="button"
+          onClick={() => openStudio()}
+          className={cn(
+            'mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-[12px] transition-colors',
+            view === 'studio'
+              ? 'bg-panel-3 text-fg'
+              : 'text-fg-dim hover:bg-panel-2 hover:text-fg'
+          )}
+        >
+          <PenLine
+            size={14}
+            className={view === 'studio' ? 'text-accent' : 'text-fg-mute'}
+          />
+          <span className="flex-1 text-left">ChordPro 工坊</span>
+          <span className="rounded border border-line px-1 py-px text-[9px] text-fg-mute">编辑</span>
+        </button>
 
         <div className="mt-5 flex items-center justify-between px-2 pb-2">
           <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-fg-mute">歌单</p>

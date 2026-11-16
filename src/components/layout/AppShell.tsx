@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import { TriangleAlert, X } from 'lucide-react'
+import { ChordProStudio } from '@/components/chordpro/ChordProStudio'
 import { SetlistModal } from '@/components/library/SetlistModal'
 import { SongMetadataDrawer } from '@/components/library/SongMetadataDrawer'
 import { SongListPanel } from '@/components/library/SongListPanel'
@@ -12,6 +13,7 @@ import { useLibraryStore } from '@/store/useLibraryStore'
 export function AppShell(): JSX.Element {
   const error = useLibraryStore((state) => state.error)
   const clearError = useLibraryStore((state) => state.clearError)
+  const view = useLibraryStore((state) => state.view)
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-ink text-fg">
@@ -34,10 +36,18 @@ export function AppShell(): JSX.Element {
 
       <div className="flex min-h-0 flex-1">
         <Sidebar />
-        <SongListPanel />
-        <main className="relative min-w-0 flex-1 bg-ink">
-          <WorkspacePane />
-        </main>
+        {view === 'studio' ? (
+          <div className="min-w-0 flex-1">
+            <ChordProStudio />
+          </div>
+        ) : (
+          <>
+            <SongListPanel />
+            <main className="relative min-w-0 flex-1 bg-ink">
+              <WorkspacePane />
+            </main>
+          </>
+        )}
       </div>
 
       <StatusBar />

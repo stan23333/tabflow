@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { IpcRendererEvent } from 'electron'
-import type { TabflowApi } from '../src/types/api'
+import type { PdfExportInput, TabflowApi } from '../src/types/api'
 import type { LibrarySnapshot, ReadingPosition } from '../src/types/song'
 
 const api: TabflowApi = {
@@ -14,6 +14,10 @@ const api: TabflowApi = {
     recordOpen: (songId: string) => ipcRenderer.invoke('library:recordOpen', songId),
     migrateFavorites: (songIds: string[]) => ipcRenderer.invoke('library:migrateFavorites', songIds),
     readText: (filePath: string) => ipcRenderer.invoke('library:readText', filePath),
+    writeText: (filePath: string, content: string) =>
+      ipcRenderer.invoke('library:writeText', filePath, content),
+    saveTextAs: (sourcePath: string, content: string) =>
+      ipcRenderer.invoke('library:saveTextAs', sourcePath, content),
     getReadingPosition: (songId: string) => ipcRenderer.invoke('library:getReadingPosition', songId),
     saveReadingPosition: (songId: string, position: Omit<ReadingPosition, 'updatedAt'>) =>
       ipcRenderer.invoke('library:saveReadingPosition', songId, position),
@@ -35,6 +39,9 @@ const api: TabflowApi = {
       ipcRenderer.invoke('playlist:addSong', playlistId, songId),
     removeSong: (playlistId: string, songId: string) =>
       ipcRenderer.invoke('playlist:removeSong', playlistId, songId)
+  },
+  pdf: {
+    exportChordPro: (input: PdfExportInput) => ipcRenderer.invoke('pdf:exportChordPro', input)
   },
   system: {
     info: () => ipcRenderer.invoke('system:info'),

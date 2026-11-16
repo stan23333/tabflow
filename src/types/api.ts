@@ -28,11 +28,26 @@ export interface LibraryApi {
   migrateFavorites: (songIds: string[]) => Promise<void>
   /** 读取 ChordPro 文本（仅限已绑定目录）。 */
   readText: (filePath: string) => Promise<string>
+  /** 写回 ChordPro 源文件，保留 CRLF/BOM。 */
+  writeText: (filePath: string, content: string) => Promise<{ savedAt: number }>
+  /** 另存为；path 由系统保存框选择。 */
+  saveTextAs: (sourcePath: string, content: string) => Promise<{ filePath: string; indexed: boolean } | null>
   /** 读取 PDF 阅读位置（页码 / 滚动比例 / 缩放 / 单双页）。 */
   getReadingPosition: (songId: string) => Promise<ReadingPosition | null>
   saveReadingPosition: (songId: string, position: Omit<ReadingPosition, 'updatedAt'>) => Promise<void>
   /** 订阅索引变化（文件监听、抓取进度、元数据编辑）。返回取消订阅函数。 */
   onChanged: (callback: (snapshot: LibrarySnapshot) => void) => () => void
+}
+
+export interface PdfExportInput {
+  html: string
+  suggestedName: string
+  /** 自动化/快速导出时可直接指定路径，必须位于已绑定曲库内。 */
+  targetPath?: string
+}
+
+export interface PdfApi {
+  exportChordPro: (input: PdfExportInput) => Promise<{ saved: boolean; filePath?: string }>
 }
 
 export interface PlaylistApi {
@@ -55,5 +70,6 @@ export interface SystemApi {
 export interface TabflowApi {
   library: LibraryApi
   playlists: PlaylistApi
+  pdf: PdfApi
   system: SystemApi
 }

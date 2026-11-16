@@ -26,7 +26,7 @@ export function StatusBar(): JSX.Element {
       )}
       <span className="ml-auto flex items-center gap-3">
         {missingCount > 0 && <span className="text-danger/80">{missingCount} 个文件缺失</span>}
-        <span>Phase 2 · v0.1</span>
+        <span>Phase 3 · v0.1</span>
         {appInfo && (
           <span>
             Electron {appInfo.versions.electron} · {appInfo.platform}

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { open, readdir, readFile, stat } from 'node:fs/promises'
+import { open, readdir, readFile, stat, writeFile, rename, unlink } from 'node:fs/promises'
 import { basename, extname, join, resolve, sep } from 'node:path'
 import { watch } from 'chokidar'
 import type { FSWatcher } from 'chokidar'
@@ -767,6 +767,80 @@ export async function readTextFile(filePath: string): Promise<string> {
   }
 
   return (await readFile(filePath, 'utf8')).replace(/^\uFEFF/, '')
+}
+
+async function writeTextAtomic(filePath: string, text: string): Promise<void> {
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.tabflow.tmp`
+  try {
+    await writeFile(tempPath, text, 'utf8')
+    await rename(tempPath, filePath)
+  } catch (error) {
+    await unlink(tempPath).catch(() => undefined)
+    throw error
+  }
+}
+
+function normalizeEditorText(content: string): string {
+  if (typeof content !== 'string') throw new Error('内容格式无效')
+  if (content.length > MAX_TEXT_BYTES) throw new Error('内容过大')
+  return content.replace(/\r\n?/g, '\n')
+}
+
+/** 写回原文件：保留原文件的 BOM 与换行符。 */
+export async function writeTextFile(filePath: string, content: string): Promise<{ savedAt: number }> {
+  if (!isPathAllowed(filePath)) {
+    throw new Error('拒绝访问：文件不在已绑定的曲库目录内')
+  }
+  if (!isTextSource(filePath)) {
+    throw new Error('该文件不是 ChordPro 文本曲谱')
+  }
+
+  const original = await readFile(filePath)
+  const hasBom = original.length >= 3 && original[0] === 0xef && original[1] === 0xbb && original[2] === 0xbf
+  const hasCrlf = original.toString('utf8').includes('\r\n')
+
+  const normalized = normalizeEditorText(content)
+  const lineEndingText = hasCrlf ? normalized.replace(/\n/g, '\r\n') : normalized
+  const finalText = hasBom ? `\uFEFF${lineEndingText}` : lineEndingText
+
+  await writeTextAtomic(filePath, finalText)
+
+  await enqueue(async () => {
+    await upsertFromWatcher(filePath)
+    lastScanAt = Date.now()
+    touchDatabase()
+    emitLibraryChange(true)
+  })
+
+  return { savedAt: Date.now() }
+}
+
+/**
+ * 另存为：路径由系统保存框选择，不再要求位于已绑定目录内。
+ * 新文件统一 CRLF、无 BOM；位于曲库根目录内时 watcher 会自动入库。
+ */
+export async function writeTextFileAs(
+  targetPath: string,
+  content: string
+): Promise<{ savedAt: number; indexed: boolean }> {
+  if (!isTextSource(targetPath)) {
+    throw new Error('目标文件必须是 ChordPro 文本曲谱')
+  }
+
+  const normalized = normalizeEditorText(content)
+  await writeTextAtomic(targetPath, normalized.replace(/\n/g, '\r\n'))
+
+  const indexed = isPathAllowed(targetPath)
+  if (indexed) {
+    await enqueue(async () => {
+      await upsertFromWatcher(targetPath)
+      lastScanAt = Date.now()
+      touchDatabase()
+      emitLibraryChange(true)
+    })
+  }
+
+  return { savedAt: Date.now(), indexed }
 }
 
 function clamp(value: number, min: number, max: number): number {
