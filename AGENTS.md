@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 1 已完成，Phase 2 待开工 |
+| 当前阶段 | Phase 2 已完成，Phase 3 待开工 |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
@@ -64,11 +64,12 @@ src/
   types/song.ts           共享数据模型（主进程与渲染层共用，只允许 type 导入）
   types/api.ts            window.api 的契约
   types/electron.d.ts     全局 Window 声明
+  lib/pdf.ts              pdfjs worker / cmaps / local-file URL 配置
   store/useLibraryStore.ts  曲库状态、扫描结果、收藏、预览
   lib/                    纯函数：筛选、格式化、cn
   components/layout/      TitleBar / Sidebar / AppShell / StatusBar
-  components/library/     曲目列表
-  components/viewer/      ChordPro 预览、工作区
+  components/library/     曲目列表、元数据抽屉、歌单弹窗
+  components/viewer/      PdfViewer / AutoScroller / ChordProReader / 工作区
 samples/                  内置示例曲库（随应用打包）
 docs/                     进度快照（PLAN.md）、迁移指南、会话记录
 scripts/                  项目知识快照导出/导入、会话导出
@@ -100,6 +101,8 @@ scripts/                  项目知识快照导出/导入、会话导出
   `pendingFavorites` 兜底扫描期间尚未出现的文件。
 - 文件监听 300ms 合并事件；删除保留孤儿 30 天；改名按「大小 + 前 128KB 哈希」重联。
 - 缺失文件仍在索引库里（`missing`），UI 默认过滤，状态栏显示数量。
+- PDF 阅读位置存在 `settings.readingPositions[songId]`（page / ratio / scale / mode），
+  由 `library:getReadingPosition` / `library:saveReadingPosition` 读写。
 - 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
 - 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
 
@@ -119,6 +122,10 @@ scripts/                  项目知识快照导出/导入、会话导出
   结构为 `chords[根音][suffix].positions[]`（`frets`/`fingers`/`baseFret`/`barres`）。
 - **svguitar**：UMD 自包含，无 svgdom 运行时依赖，但必须有 DOM，只能在 renderer 用。
 - **pdfjs-dist 6**：纯 ESM；worker 用 `import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'`。
+- **PDF 资源**：cmaps / standard_fonts 由 `vite-plugin-static-copy` 复制到 `out/renderer/pdfjs/`；
+  生产端用 `app://tabflow/` 加载 renderer，`local-file://` 负责用户 PDF（已开 CORS）。
+- **PDF 渲染**：同一个 canvas 不能并发 `render()`；缩放或可见性变化要等旧 `RenderTask` 结束再开新任务。
+- **阅读位置**：恢复时 `scrollHeight` 可能还没算好，直接写会存成 0；用重试 + 页码兜底。
 - **示例曲库路径**：`app.getAppPath()/samples`，打包时由 `electron-builder.yml` 的 `files` 带进去。
 - **索引库位置**：`app.getPath('userData')/data/library.json`；本地清空索引直接删这个文件（不要做 UI 清库入口）。
 - **chokidar 4**：主进程用命名导入 `import { watch } from 'chokidar'`，不要升到纯 ESM 的 v6。
@@ -178,6 +185,6 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 8. 下一步
 
-按 OpenChamber「项目知识 → 计划」里的 Phase 2 执行：
-pdf.js 阅读器、单双页 / 缩放、自动滚屏、实时移调。
-用户明确同意开始前不要动 Phase 2 之外的任何重构。
+按 OpenChamber「项目知识 → 计划」里的 Phase 3 执行：
+ChordPro 工坊、和弦指法图、A4 printToPDF 导出。
+用户明确同意开始前不要动 Phase 3 之外的任何重构。

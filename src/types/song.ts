@@ -57,6 +57,16 @@ export interface LibrarySnapshot {
   lastScanAt: number
 }
 
+/** PDF 阅读位置，存在索引库 settings 里。 */
+export interface ReadingPosition {
+  page: number
+  /** 滚动位置占「可滚动高度」的比例，换缩放后仍能恢复。 */
+  ratio: number
+  scale: number
+  mode: 'single' | 'dual'
+  updatedAt: number
+}
+
 export type LibraryFilter = 'all' | 'recent' | 'favorite' | 'playlist'
 export type TypeFilter = 'all' | SongSourceType
 export type SortKey = 'title' | 'updated' | 'recent'

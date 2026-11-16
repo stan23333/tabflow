@@ -1,6 +1,7 @@
 import { app, BrowserWindow, net, protocol, shell } from 'electron'
 import type { BrowserWindowConstructorOptions } from 'electron'
-import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { extname, join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { registerLibraryIpc } from './ipc/library.ipc'
 import { registerSystemIpc } from './ipc/system.ipc'
@@ -8,14 +9,27 @@ import { disposeLibrary, initLibrary, isPathAllowed } from './services/library.s
 
 const WINDOW_BACKGROUND = '#0b0c0f'
 const TITLE_BAR_HEIGHT = 46
+const RENDERER_ROOT = join(__dirname, '../renderer')
 
 protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'app',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+      bypassCSP: false
+    }
+  },
   {
     scheme: 'local-file',
     privileges: {
       standard: true,
       secure: true,
       supportFetchAPI: true,
+      corsEnabled: true,
       stream: true,
       bypassCSP: false
     }
@@ -68,6 +82,7 @@ function createWindow(): void {
   mainWindow.webContents.on('will-navigate', (event, url) => {
     const devUrl = process.env['ELECTRON_RENDERER_URL']
     if (devUrl && url.startsWith(devUrl)) return
+    if (url.startsWith('app://tabflow/')) return
     event.preventDefault()
   })
 
@@ -75,7 +90,7 @@ function createWindow(): void {
   if (devUrl) {
     void mainWindow.loadURL(devUrl)
   } else {
-    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    void mainWindow.loadURL('app://tabflow/index.html')
   }
 }
 
@@ -93,6 +108,51 @@ function toFileSystemPath(requestUrl: string): string {
   return pathname
 }
 
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm',
+  '.bcmap': 'application/octet-stream',
+  '.txt': 'text/plain; charset=utf-8'
+}
+
+function registerAppProtocol(): void {
+  protocol.handle('app', async (request) => {
+    const url = new URL(request.url)
+    let pathname = decodeURIComponent(url.pathname)
+    if (!pathname || pathname === '/') pathname = '/index.html'
+
+    const root = normalize(RENDERER_ROOT)
+    const filePath = normalize(join(root, pathname))
+    if (filePath !== root && !filePath.startsWith(root.endsWith(sep) ? root : `${root}${sep}`)) {
+      return new Response('Forbidden', { status: 403 })
+    }
+
+    try {
+      const data = await readFile(filePath)
+      return new Response(new Uint8Array(data), {
+        headers: {
+          'Content-Type': MIME_TYPES[extname(filePath).toLowerCase()] ?? 'application/octet-stream',
+          'Cache-Control': 'no-cache'
+        }
+      })
+    } catch {
+      return new Response('Not Found', { status: 404 })
+    }
+  })
+}
+
 function registerLocalFileProtocol(): void {
   protocol.handle('local-file', async (request) => {
     let filePath = ''
@@ -107,7 +167,11 @@ function registerLocalFileProtocol(): void {
     }
 
     try {
-      return await net.fetch(pathToFileURL(filePath).toString())
+      const response = await net.fetch(pathToFileURL(filePath).toString())
+      const headers = new Headers(response.headers)
+      headers.set('Access-Control-Allow-Origin', '*')
+      headers.set('Cache-Control', 'no-cache')
+      return new Response(response.body, { status: response.status, headers })
     } catch {
       return new Response('Not Found', { status: 404 })
     }
@@ -120,6 +184,7 @@ async function bootstrap(): Promise<void> {
   }
 
   registerLocalFileProtocol()
+  registerAppProtocol()
   registerLibraryIpc()
   registerSystemIpc()
   await prepareSampleLibrary()

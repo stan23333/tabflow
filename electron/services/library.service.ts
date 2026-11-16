@@ -9,6 +9,7 @@ import type {
   LibraryRoot,
   LibrarySnapshot,
   Playlist,
+  ReadingPosition,
   Song,
   SongPatch,
   SongSourceType
@@ -766,6 +767,61 @@ export async function readTextFile(filePath: string): Promise<string> {
   }
 
   return (await readFile(filePath, 'utf8')).replace(/^\uFEFF/, '')
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function readingPositionStore(): Record<string, ReadingPosition> {
+  const raw = getDatabase().settings.readingPositions
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  return raw as Record<string, ReadingPosition>
+}
+
+export function getReadingPosition(songId: string): ReadingPosition | null {
+  const value = readingPositionStore()[songId]
+  if (!value || typeof value !== 'object') return null
+
+  const page = Number(value.page)
+  const ratio = Number(value.ratio)
+  const scale = Number(value.scale)
+  if (!Number.isFinite(page) || !Number.isFinite(ratio) || !Number.isFinite(scale)) return null
+
+  return {
+    page: Math.max(1, Math.round(page)),
+    ratio: clamp(ratio, 0, 1),
+    scale: clamp(scale, 0.5, 4),
+    mode: value.mode === 'dual' ? 'dual' : 'single',
+    updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : 0
+  }
+}
+
+export function saveReadingPosition(
+  songId: string,
+  position: Omit<ReadingPosition, 'updatedAt'>
+): void {
+  if (!getDatabase().songs.some((song) => song.id === songId)) {
+    throw new Error('曲目不存在')
+  }
+
+  const page = Number(position.page)
+  const ratio = Number(position.ratio)
+  const scale = Number(position.scale)
+  if (!Number.isFinite(page) || !Number.isFinite(ratio) || !Number.isFinite(scale)) {
+    throw new Error('阅读位置数据无效')
+  }
+
+  const store = { ...readingPositionStore() }
+  store[songId] = {
+    page: Math.max(1, Math.round(page)),
+    ratio: clamp(ratio, 0, 1),
+    scale: clamp(scale, 0.5, 4),
+    mode: position.mode === 'dual' ? 'dual' : 'single',
+    updatedAt: Date.now()
+  }
+  getDatabase().settings.readingPositions = store
+  touchDatabase()
 }
 
 function validatePlaylistName(name: unknown): string {

@@ -24,7 +24,7 @@ npm run build:win    # Windows NSIS 安装包（release/）
 npm run build:mac    # 仅建议在 macOS 上执行
 ```
 
-## 已实现（Phase 1）
+## 已实现（Phase 2）
 
 - Electron 45 + electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4
 - 主进程 / preload / 渲染进程三端分离，`contextIsolation` + `sandbox` 开启
@@ -36,6 +36,10 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - 元数据抽屉：标题 / 歌手 / 原调 / Capo / BPM / 标签 / 收藏
 - 歌单：新建 / 重命名 / 删除、加入曲目、dnd-kit 拖拽排序
 - 最近练习：打开曲目自动记录时间与次数，可按练习排序
+- PDF 阅读器：单页 / 双页并排、连续滚动、可视页虚拟渲染、50–400% 缩放
+- 自动滚屏：1–10 档、空格播放/暂停、滚轮临时接管
+- 阅读位置记忆：页码 + 滚动比例 + 缩放 + 单双页，重启后恢复
+- ChordPro 实时移调（±11 半音）与当前调显示，不改源文件
 - 搜索（⌘/Ctrl + K）、类型筛选、排序、↑↓ 键盘切换、缺失文件提示
 - ChordPro 阅读预览（和弦行内高亮、段落注释）
 - macOS `hiddenInset` 与 Windows `titleBarOverlay` 自适应顶栏
@@ -43,14 +47,14 @@ npm run build:mac    # 仅建议在 macOS 上执行
 
 ## 尚未接入
 
-- Phase 2：pdf.js 阅读器、双页 / 缩放 / 自动滚屏、实时移调
 - Phase 3：ChordPro 工坊（编辑器 + 实时预览 + 和弦指法图 + printToPDF）
 - Phase 4：图片拼谱（旋转 / 排序 / pdf-lib 合成）
-- Phase 5：打包图标、错误边界、性能打磨
+- Phase 5：练习时长统计与 GitHub 风格热力图（SQLite）
+- Phase 6：打包图标、错误边界、性能打磨
 
 ## 进度与迁移
 
-- Phase 0（可运行骨架）与 Phase 1（曲库引擎）已完成；Phase 2（PDF 阅读器）待开工。
+- Phase 0、Phase 1、Phase 2 已完成；Phase 3（ChordPro 工坊）待开工。
 - 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
   仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
   阶段结束时执行 `npm.cmd run state:export` 刷新。

@@ -1,6 +1,5 @@
 import type { JSX, ReactNode } from 'react'
 import {
-  ArrowUpRight,
   FileImage,
   FileText,
   FolderOpen,
@@ -10,10 +9,10 @@ import {
   Loader2,
   Music2,
   Pencil,
-  Sparkles,
-  TriangleAlert
+  Sparkles
 } from 'lucide-react'
-import { ChordProPreview } from '@/components/viewer/ChordProPreview'
+import { ChordProReader } from '@/components/viewer/ChordProReader'
+import { PdfViewer } from '@/components/viewer/PdfViewer'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatDate, typeLabel } from '@/lib/format'
 import { useLibraryStore } from '@/store/useLibraryStore'
@@ -63,7 +62,7 @@ function WelcomePane(): JSX.Element {
       <div className="mx-auto w-full max-w-[720px] px-10 py-11">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
           <Sparkles size={10} />
-          Phase 1 · 本地曲库
+          Phase 2 · 阅读器
         </span>
 
         <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
@@ -74,7 +73,7 @@ function WelcomePane(): JSX.Element {
 
         <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
           本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与自动滚屏。
-          当前已完成常驻索引、文件监听、元数据编辑与歌单管理。
+          当前已完成常驻索引、文件监听、元数据/歌单、PDF 阅读器与实时移调。
         </p>
 
         <div className="mt-6 flex items-center gap-2">
@@ -102,8 +101,8 @@ function WelcomePane(): JSX.Element {
           <FeatureCard
             icon={<FileText size={13} />}
             title="PDF 阅读器"
-            description="pdf.js 渲染、单双页切换、50–400% 缩放与平滑自动滚屏。"
-            phase="Phase 2"
+            description="pdf.js 渲染、单双页切换、50–400% 缩放、自动滚屏与阅读位置记忆。"
+            phase="已完成"
           />
           <FeatureCard
             icon={<FileImage size={13} />}
@@ -123,7 +122,8 @@ function WelcomePane(): JSX.Element {
           <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
           <p className="text-[10.5px] leading-relaxed text-fg-mute">
             已实现：常驻 JSON 索引库（原子写 + 备份）、chokidar 增量监听与改名重联、
-            元数据抽屉、收藏迁移、歌单拖拽排序、最近练习记录。
+            元数据抽屉、收藏迁移、歌单拖拽排序、最近练习、PDF 单双页/缩放/自动滚屏、
+            阅读位置记忆与 ChordPro 实时移调。
           </p>
         </div>
       </div>
@@ -229,44 +229,16 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-hidden">
         {song.sourceType === 'chordpro' ? (
-          <div className="mx-auto w-full max-w-[780px] px-7 py-6">
-            <div className="mb-2.5 flex items-center justify-between text-[10px] text-fg-mute">
-              <span className="flex items-center gap-1.5">
-                <Sparkles size={10} className="text-accent/70" />
-                ChordPro 阅读预览
-              </span>
-              <span className="flex items-center gap-1">
-                实时移调与指法图将在 Phase 3 接入
-                <ArrowUpRight size={10} />
-              </span>
-            </div>
-
-            <div className="rounded-xl border border-line bg-[#0a0c10] px-7 py-6 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]">
-              {previewLoading && (
-                <div className="flex items-center gap-2 py-8 text-[11px] text-fg-mute">
-                  <Loader2 size={13} className="animate-spin" />
-                  正在读取曲谱…
-                </div>
-              )}
-
-              {!previewLoading && previewError && (
-                <div className="flex items-start gap-2 py-6 text-[11px] leading-relaxed text-danger">
-                  <TriangleAlert size={13} className="mt-0.5 shrink-0" />
-                  {previewError}
-                </div>
-              )}
-
-              {!previewLoading && !previewError && previewText !== null && (
-                <ChordProPreview source={previewText} />
-              )}
-
-              {!previewLoading && !previewError && previewText === null && (
-                <p className="py-6 text-[11px] text-fg-mute">没有可预览的内容。</p>
-              )}
-            </div>
-          </div>
+          <ChordProReader
+            song={song}
+            source={previewText}
+            loading={previewLoading}
+            error={previewError}
+          />
+        ) : song.sourceType === 'pdf' ? (
+          <PdfViewer song={song} />
         ) : (
           <ContentPlaceholder song={song} />
         )}

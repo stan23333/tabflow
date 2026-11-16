@@ -1,4 +1,4 @@
-import type { LibrarySnapshot, Playlist, Song, SongPatch } from './song'
+import type { LibrarySnapshot, Playlist, ReadingPosition, Song, SongPatch } from './song'
 
 export interface AppInfo {
   platform: string
@@ -28,6 +28,9 @@ export interface LibraryApi {
   migrateFavorites: (songIds: string[]) => Promise<void>
   /** 读取 ChordPro 文本（仅限已绑定目录）。 */
   readText: (filePath: string) => Promise<string>
+  /** 读取 PDF 阅读位置（页码 / 滚动比例 / 缩放 / 单双页）。 */
+  getReadingPosition: (songId: string) => Promise<ReadingPosition | null>
+  saveReadingPosition: (songId: string, position: Omit<ReadingPosition, 'updatedAt'>) => Promise<void>
   /** 订阅索引变化（文件监听、抓取进度、元数据编辑）。返回取消订阅函数。 */
   onChanged: (callback: (snapshot: LibrarySnapshot) => void) => () => void
 }

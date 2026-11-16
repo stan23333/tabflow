@@ -6,6 +6,7 @@ import {
   createPlaylist,
   deletePlaylist,
   getLibrarySnapshot,
+  getReadingPosition,
   migrateFavorites,
   readTextFile,
   recordOpen,
@@ -13,6 +14,7 @@ import {
   removeSongFromPlaylist,
   renamePlaylist,
   reorderPlaylist,
+  saveReadingPosition,
   setFavorite,
   subscribeLibrary,
   updateSong
@@ -74,6 +76,23 @@ export function registerLibraryIpc(): void {
 
   ipcMain.handle('library:readText', (_event, filePath: unknown): Promise<string> => {
     return readTextFile(requireId(filePath, '文件路径'))
+  })
+
+  ipcMain.handle('library:getReadingPosition', (_event, songId: unknown) => {
+    return getReadingPosition(requireId(songId, '曲目 ID'))
+  })
+
+  ipcMain.handle('library:saveReadingPosition', (_event, songId: unknown, position: unknown): void => {
+    if (!position || typeof position !== 'object' || Array.isArray(position)) {
+      throw new Error('阅读位置数据无效')
+    }
+    const data = position as Record<string, unknown>
+    saveReadingPosition(requireId(songId, '曲目 ID'), {
+      page: Number(data.page),
+      ratio: Number(data.ratio),
+      scale: Number(data.scale),
+      mode: data.mode === 'dual' ? 'dual' : 'single'
+    })
   })
 
   ipcMain.handle('playlist:create', (_event, name: unknown): Playlist => createPlaylist(String(name ?? '')))
