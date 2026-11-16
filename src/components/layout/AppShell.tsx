@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
 import { TriangleAlert, X } from 'lucide-react'
 import { ChordProStudio } from '@/components/chordpro/ChordProStudio'
+import { ImageToPdfStudio } from '@/components/img2pdf/ImageToPdfStudio'
 import { SetlistModal } from '@/components/library/SetlistModal'
 import { SongMetadataDrawer } from '@/components/library/SongMetadataDrawer'
 import { SongListPanel } from '@/components/library/SongListPanel'
@@ -39,6 +40,10 @@ export function AppShell(): JSX.Element {
         {view === 'studio' ? (
           <div className="min-w-0 flex-1">
             <ChordProStudio />
+          </div>
+        ) : view === 'img2pdf' ? (
+          <div className="min-w-0 flex-1">
+            <ImageToPdfStudio />
           </div>
         ) : (
           <>

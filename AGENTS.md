@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 3 已完成，Phase 4 待开工 |
+| 当前阶段 | Phase 4 已完成，Phase 5 待开工 |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
@@ -67,12 +67,15 @@ src/
   lib/pdf.ts              pdfjs worker / cmaps / local-file URL 配置
   lib/chordpro-engine.ts  移调 / 当前调
   lib/chord-diagrams.ts   chords-db 查询、和弦名归一化、svguitar 渲染
+  lib/image-utils.ts      canvas 旋转 / JPEG-PNG 编码
+  store/useImg2PdfStore.ts  图片拼谱列表、标题、页面规格
   store/useLibraryStore.ts  曲库状态、扫描结果、收藏、预览
   lib/                    纯函数：筛选、格式化、cn
   components/layout/      TitleBar / Sidebar / AppShell / StatusBar
   components/library/     曲目列表、元数据抽屉、歌单弹窗
   components/viewer/      PdfViewer / AutoScroller / ChordProReader / 工作区
   components/chordpro/    ChordProStudio / SyntaxToolbar / ChordDiagramBar / PrintTemplate
+  components/img2pdf/     ImageToPdfStudio / SortableImageCard / ExportPdfModal
 samples/                  内置示例曲库（随应用打包）
 docs/                     进度快照（PLAN.md）、迁移指南、会话记录
 scripts/                  项目知识快照导出/导入、会话导出
@@ -108,6 +111,8 @@ scripts/                  项目知识快照导出/导入、会话导出
   由 `library:getReadingPosition` / `library:saveReadingPosition` 读写。
 - 工坊保存：`library:writeText` 保留源文件 CRLF/BOM；另存为统一 CRLF、无 BOM，
   目标在曲库内时由 watcher 自动入库。
+- 图片拼谱：导入的图片路径加入会话级 allowlist（`local-file://` 可读）；
+  旋转/编码在渲染层完成，主进程只接收页面字节并用 pdf-lib 合成。
 - 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
 - 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
 
@@ -136,6 +141,10 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **svguitar**：`fingers` 的弦号 1 = 低音 E，6 = 高音 E；同一 canvas/SVG 重建时直接重新 draw。
 - **printToPDF**：工坊导出走主进程隐藏窗口 + 临时 HTML，字体用系统中文栈；
   `preferCSSPageSize` 让 A4 由 CSS `@page` 控制。
+- **图片拖拽**：真实文件用 `webUtils.getPathForFile`；合成 File 取不到路径时退回 blob URL。
+  CSP 的 `img-src` 必须包含 `blob:`，否则卡片缩略图空白。
+- **pdf-lib 页面**：图片先在前端旋转成最终像素尺寸，主进程只做缩放/居中；
+  `original` 规格按 96 DPI 换算 pt。
 - **示例曲库路径**：`app.getAppPath()/samples`，打包时由 `electron-builder.yml` 的 `files` 带进去。
 - **索引库位置**：`app.getPath('userData')/data/library.json`；本地清空索引直接删这个文件（不要做 UI 清库入口）。
 - **chokidar 4**：主进程用命名导入 `import { watch } from 'chokidar'`，不要升到纯 ESM 的 v6。
@@ -195,6 +204,6 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 8. 下一步
 
-按 OpenChamber「项目知识 → 计划」里的 Phase 4 执行：
-图片拼谱（导入 / 旋转 / 排序 / pdf-lib 合成 / 入库）。
-用户明确同意开始前不要动 Phase 4 之外的任何重构。
+按 OpenChamber「项目知识 → 计划」里的 Phase 5 执行：
+练习时长记录、SQLite 存储与 GitHub 风格热力图（日/周/月/年）。
+用户明确同意开始前不要动 Phase 5 之外的任何重构。

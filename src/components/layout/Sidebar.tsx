@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import {
   Clock3,
   FolderOpen,
+  Images,
   Library,
   ListMusic,
   Loader2,
@@ -52,6 +53,7 @@ export function Sidebar(): JSX.Element {
   const activePlaylistId = useLibraryStore((state) => state.activePlaylistId)
   const view = useLibraryStore((state) => state.view)
   const openStudio = useLibraryStore((state) => state.openStudio)
+  const openImg2Pdf = useLibraryStore((state) => state.openImg2Pdf)
   const setFilter = useLibraryStore((state) => state.setFilter)
   const openPlaylist = useLibraryStore((state) => state.openPlaylist)
   const openSetlist = useLibraryStore((state) => state.openSetlist)
@@ -103,6 +105,24 @@ export function Sidebar(): JSX.Element {
           />
           <span className="flex-1 text-left">ChordPro 工坊</span>
           <span className="rounded border border-line px-1 py-px text-[9px] text-fg-mute">编辑</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => openImg2Pdf()}
+          className={cn(
+            'flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-[12px] transition-colors',
+            view === 'img2pdf'
+              ? 'bg-panel-3 text-fg'
+              : 'text-fg-dim hover:bg-panel-2 hover:text-fg'
+          )}
+        >
+          <Images
+            size={14}
+            className={view === 'img2pdf' ? 'text-accent' : 'text-fg-mute'}
+          />
+          <span className="flex-1 text-left">图片拼谱</span>
+          <span className="rounded border border-line px-1 py-px text-[9px] text-fg-mute">合成</span>
         </button>
 
         <div className="mt-5 flex items-center justify-between px-2 pb-2">

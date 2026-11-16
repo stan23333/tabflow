@@ -14,7 +14,8 @@ export const pdfStandardFontsUrl = new URL('standard_fonts/', assetBase).href
 export function pdfFileUrl(filePath: string): string {
   const normalized = filePath.replace(/\\/g, '/')
   const withLeadingSlash = normalized.startsWith('/') ? normalized : `/${normalized}`
-  return `local-file://${encodeURI(withLeadingSlash)}`
+  // 固定 host，避免 Windows 盘符被 URL 解析成 host（local-file://c/...）。
+  return `local-file://file${encodeURI(withLeadingSlash)}`
 }
 
 export function createPdfLoadingTask(filePath: string): ReturnType<typeof pdfjs.getDocument> {

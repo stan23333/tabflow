@@ -37,7 +37,7 @@ export interface SetlistTarget {
   songId?: string
 }
 
-export type AppView = 'library' | 'studio'
+export type AppView = 'library' | 'studio' | 'img2pdf'
 
 interface LibraryState {
   songs: Song[]
@@ -87,6 +87,8 @@ interface LibraryState {
   closeSetlist: () => void
   openStudio: (songId?: string) => void
   closeStudio: () => void
+  openImg2Pdf: () => void
+  closeImg2Pdf: () => void
   clearError: () => void
 }
 
@@ -389,6 +391,8 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     },
 
     closeStudio: () => set({ view: 'library' }),
+    openImg2Pdf: () => set({ view: 'img2pdf' }),
+    closeImg2Pdf: () => set({ view: 'library' }),
     clearError: () => set({ error: null })
   }
 })

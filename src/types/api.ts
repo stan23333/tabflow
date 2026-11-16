@@ -50,6 +50,43 @@ export interface PdfApi {
   exportChordPro: (input: PdfExportInput) => Promise<{ saved: boolean; filePath?: string }>
 }
 
+export type Img2PdfLayout = 'a4' | 'a4-full' | 'original'
+export type Img2PdfQuality = 'jpeg' | 'png'
+
+export interface ImportedImage {
+  id: string
+  filePath: string
+  fileName: string
+  url: string
+  size: number
+}
+
+export interface Img2PdfPageData {
+  data: ArrayBuffer
+  width: number
+  height: number
+  format: 'jpeg' | 'png'
+}
+
+export interface Img2PdfExportInput {
+  title: string
+  artist: string
+  layout: Img2PdfLayout
+  quality: Img2PdfQuality
+  pages: Img2PdfPageData[]
+  defaultDir?: string
+  /** 自动化测试用：必须位于已绑定曲库内。 */
+  targetPath?: string
+}
+
+export interface Img2PdfApi {
+  pickImages: () => Promise<ImportedImage[]>
+  addImages: (paths: string[]) => Promise<ImportedImage[]>
+  exportPdf: (
+    input: Img2PdfExportInput
+  ) => Promise<{ saved: boolean; filePath?: string; indexed?: boolean }>
+}
+
 export interface PlaylistApi {
   create: (name: string) => Promise<Playlist>
   rename: (playlistId: string, name: string) => Promise<Playlist>
@@ -65,11 +102,14 @@ export interface SystemApi {
   reveal: (filePath: string) => Promise<void>
   /** 用系统默认浏览器打开 https 链接。 */
   openExternal: (url: string) => Promise<void>
+  /** 拖拽进窗口的文件取真实路径（Electron webUtils）。 */
+  pathForFile: (file: File) => string
 }
 
 export interface TabflowApi {
   library: LibraryApi
   playlists: PlaylistApi
   pdf: PdfApi
+  img2pdf: Img2PdfApi
   system: SystemApi
 }

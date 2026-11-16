@@ -4,9 +4,11 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { registerLibraryIpc } from './ipc/library.ipc'
+import { registerImg2PdfIpc } from './ipc/img2pdf.ipc'
 import { registerPdfIpc } from './ipc/pdf.ipc'
 import { registerSystemIpc } from './ipc/system.ipc'
 import { disposeLibrary, initLibrary, isPathAllowed } from './services/library.service'
+import { isImportPathAllowed } from './services/import-allowlist'
 
 const WINDOW_BACKGROUND = '#0b0c0f'
 const TITLE_BAR_HEIGHT = 46
@@ -163,7 +165,7 @@ function registerLocalFileProtocol(): void {
       return new Response('Bad Request', { status: 400 })
     }
 
-    if (!isPathAllowed(filePath)) {
+    if (!isPathAllowed(filePath) && !isImportPathAllowed(filePath)) {
       return new Response('Forbidden', { status: 403 })
     }
 
@@ -188,6 +190,7 @@ async function bootstrap(): Promise<void> {
   registerAppProtocol()
   registerLibraryIpc()
   registerPdfIpc()
+  registerImg2PdfIpc()
   registerSystemIpc()
   await prepareSampleLibrary()
   createWindow()

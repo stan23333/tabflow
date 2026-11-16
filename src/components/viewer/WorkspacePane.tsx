@@ -63,7 +63,7 @@ function WelcomePane(): JSX.Element {
       <div className="mx-auto w-full max-w-[720px] px-10 py-11">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
           <Sparkles size={10} />
-          Phase 3 · 创作工坊
+          Phase 4 · 拼谱
         </span>
 
         <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
@@ -74,7 +74,7 @@ function WelcomePane(): JSX.Element {
 
         <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
           本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与自动滚屏。
-          当前已完成常驻索引、PDF 阅读器、ChordPro 工坊与 A4 PDF 导出。
+          当前已完成索引、阅读器、ChordPro 工坊与图片拼谱。
         </p>
 
         <div className="mt-6 flex items-center gap-2">
@@ -108,8 +108,8 @@ function WelcomePane(): JSX.Element {
           <FeatureCard
             icon={<FileImage size={13} />}
             title="图片拼谱"
-            description="拖拽排序、旋转校正，多张谱图无损合成为可入库的 PDF。"
-            phase="Phase 4"
+            description="拖拽排序、旋转校正、A4 合成与质量选择，导出后自动入库。"
+            phase="已完成"
           />
           <FeatureCard
             icon={<ListMusic size={13} />}
@@ -122,8 +122,8 @@ function WelcomePane(): JSX.Element {
         <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel/60 p-3.5">
           <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
           <p className="text-[10.5px] leading-relaxed text-fg-mute">
-            已实现：常驻索引与文件监听、元数据 / 歌单 / 最近练习、PDF 单双页与自动滚屏、
-            阅读位置记忆、ChordPro 实时移调、工坊编辑、和弦指法图与 A4 PDF 导出。
+            已实现：常驻索引与文件监听、元数据 / 歌单 / 最近练习、PDF 阅读器、ChordPro 工坊与 A4 导出、
+            图片拖拽排序 / 旋转 / 合成 PDF。
           </p>
         </div>
       </div>

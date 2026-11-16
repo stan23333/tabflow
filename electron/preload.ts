@@ -1,6 +1,6 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
-import type { PdfExportInput, TabflowApi } from '../src/types/api'
+import type { Img2PdfExportInput, PdfExportInput, TabflowApi } from '../src/types/api'
 import type { LibrarySnapshot, ReadingPosition } from '../src/types/song'
 
 const api: TabflowApi = {
@@ -43,10 +43,22 @@ const api: TabflowApi = {
   pdf: {
     exportChordPro: (input: PdfExportInput) => ipcRenderer.invoke('pdf:exportChordPro', input)
   },
+  img2pdf: {
+    pickImages: () => ipcRenderer.invoke('img2pdf:pickImages'),
+    addImages: (paths: string[]) => ipcRenderer.invoke('img2pdf:addImages', paths),
+    exportPdf: (input: Img2PdfExportInput) => ipcRenderer.invoke('img2pdf:exportPdf', input)
+  },
   system: {
     info: () => ipcRenderer.invoke('system:info'),
     reveal: (filePath: string) => ipcRenderer.invoke('system:reveal', filePath),
-    openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url)
+    openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
+    pathForFile: (file: unknown) => {
+      try {
+        return webUtils.getPathForFile(file as never)
+      } catch {
+        return ''
+      }
+    }
   }
 }
 
