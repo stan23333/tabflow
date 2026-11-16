@@ -24,22 +24,25 @@ npm run build:win    # Windows NSIS 安装包（release/）
 npm run build:mac    # 仅建议在 macOS 上执行
 ```
 
-## 已实现（Demo）
+## 已实现（Phase 1）
 
 - Electron 45 + electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4
 - 主进程 / preload / 渲染进程三端分离，`contextIsolation` + `sandbox` 开启
 - `local-file://` 自定义协议，仅允许读取已绑定曲库目录内的文件（防目录穿越）
 - 目录递归扫描：`.pro` `.cho` `.chordpro` `.chopro` `.crd` 文本谱与 PDF / 图片
 - 用 chordsheetjs 解析 `{title}` `{artist}` `{key}` `{capo}` `{tempo}` `{tags}`
-- 启动时自动载入 `samples/` 示例曲库；可随时绑定自己的文件夹
-- 搜索（⌘/Ctrl + K）、类型筛选、排序、收藏（本地持久化）、↑↓ 键盘切换
+- 本地 JSON 索引库（防抖、原子写、`.bak` 备份），启动先展示旧索引再后台补扫
+- chokidar 增量监听：新增 / 修改 / 删除 / 改名即时更新，改名保留收藏与歌单
+- 元数据抽屉：标题 / 歌手 / 原调 / Capo / BPM / 标签 / 收藏
+- 歌单：新建 / 重命名 / 删除、加入曲目、dnd-kit 拖拽排序
+- 最近练习：打开曲目自动记录时间与次数，可按练习排序
+- 搜索（⌘/Ctrl + K）、类型筛选、排序、↑↓ 键盘切换、缺失文件提示
 - ChordPro 阅读预览（和弦行内高亮、段落注释）
 - macOS `hiddenInset` 与 Windows `titleBarOverlay` 自适应顶栏
-- 中文 UI、深浅统一的暗色设计 token
+- 中文 UI、暗色设计 token
 
 ## 尚未接入
 
-- Phase 1：文件监听（chokidar）、JSON 索引库、元数据编辑、歌单拖拽排序
 - Phase 2：pdf.js 阅读器、双页 / 缩放 / 自动滚屏、实时移调
 - Phase 3：ChordPro 工坊（编辑器 + 实时预览 + 和弦指法图 + printToPDF）
 - Phase 4：图片拼谱（旋转 / 排序 / pdf-lib 合成）
@@ -47,7 +50,7 @@ npm run build:mac    # 仅建议在 macOS 上执行
 
 ## 进度与迁移
 
-- Phase 0（可运行骨架）已完成并提交；Phase 1（曲库引擎）待开工。
+- Phase 0（可运行骨架）与 Phase 1（曲库引擎）已完成；Phase 2（PDF 阅读器）待开工。
 - 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
   仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
   阶段结束时执行 `npm.cmd run state:export` 刷新。

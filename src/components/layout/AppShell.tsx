@@ -1,5 +1,7 @@
 import type { JSX } from 'react'
 import { TriangleAlert, X } from 'lucide-react'
+import { SetlistModal } from '@/components/library/SetlistModal'
+import { SongMetadataDrawer } from '@/components/library/SongMetadataDrawer'
 import { SongListPanel } from '@/components/library/SongListPanel'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StatusBar } from '@/components/layout/StatusBar'
@@ -39,6 +41,9 @@ export function AppShell(): JSX.Element {
       </div>
 
       <StatusBar />
+
+      <SongMetadataDrawer />
+      <SetlistModal />
     </div>
   )
 }

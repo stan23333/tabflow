@@ -1,12 +1,37 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { IpcRendererEvent } from 'electron'
 import type { TabflowApi } from '../src/types/api'
+import type { LibrarySnapshot } from '../src/types/song'
 
 const api: TabflowApi = {
   library: {
     initial: () => ipcRenderer.invoke('library:initial'),
     pickFolder: () => ipcRenderer.invoke('library:pickFolder'),
-    scan: (folder: string) => ipcRenderer.invoke('library:scan', folder),
-    readText: (filePath: string) => ipcRenderer.invoke('library:readText', filePath)
+    refresh: () => ipcRenderer.invoke('library:refresh'),
+    updateSong: (songId: string, patch) => ipcRenderer.invoke('library:updateSong', songId, patch),
+    toggleFavorite: (songId: string, favorite: boolean) =>
+      ipcRenderer.invoke('library:toggleFavorite', songId, favorite),
+    recordOpen: (songId: string) => ipcRenderer.invoke('library:recordOpen', songId),
+    migrateFavorites: (songIds: string[]) => ipcRenderer.invoke('library:migrateFavorites', songIds),
+    readText: (filePath: string) => ipcRenderer.invoke('library:readText', filePath),
+    onChanged: (callback: (snapshot: LibrarySnapshot) => void) => {
+      const listener = (_event: IpcRendererEvent, snapshot: LibrarySnapshot): void => callback(snapshot)
+      ipcRenderer.on('library:changed', listener)
+      return () => {
+        ipcRenderer.removeListener('library:changed', listener)
+      }
+    }
+  },
+  playlists: {
+    create: (name: string) => ipcRenderer.invoke('playlist:create', name),
+    rename: (playlistId: string, name: string) => ipcRenderer.invoke('playlist:rename', playlistId, name),
+    remove: (playlistId: string) => ipcRenderer.invoke('playlist:remove', playlistId),
+    reorder: (playlistId: string, songIds: string[]) =>
+      ipcRenderer.invoke('playlist:reorder', playlistId, songIds),
+    addSong: (playlistId: string, songId: string) =>
+      ipcRenderer.invoke('playlist:addSong', playlistId, songId),
+    removeSong: (playlistId: string, songId: string) =>
+      ipcRenderer.invoke('playlist:removeSong', playlistId, songId)
   },
   system: {
     info: () => ipcRenderer.invoke('system:info'),

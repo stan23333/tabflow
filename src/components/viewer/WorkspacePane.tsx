@@ -6,8 +6,10 @@ import {
   FolderOpen,
   Layers,
   ListMusic,
+  ListPlus,
   Loader2,
   Music2,
+  Pencil,
   Sparkles,
   TriangleAlert
 } from 'lucide-react'
@@ -61,7 +63,7 @@ function WelcomePane(): JSX.Element {
       <div className="mx-auto w-full max-w-[720px] px-10 py-11">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
           <Sparkles size={10} />
-          Phase 0 · 可运行骨架
+          Phase 1 · 本地曲库
         </span>
 
         <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
@@ -72,7 +74,7 @@ function WelcomePane(): JSX.Element {
 
         <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
           本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与自动滚屏。
-          当前 demo 已完成安全文件通道、真实目录扫描与 ChordPro 阅读预览。
+          当前已完成常驻索引、文件监听、元数据编辑与歌单管理。
         </p>
 
         <div className="mt-6 flex items-center gap-2">
@@ -113,15 +115,15 @@ function WelcomePane(): JSX.Element {
             icon={<ListMusic size={13} />}
             title="歌单与练习"
             description="歌单拖拽排序、收藏、最近练习记录与曲库增量监听。"
-            phase="Phase 1"
+            phase="已完成"
           />
         </div>
 
         <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel/60 p-3.5">
           <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
           <p className="text-[10.5px] leading-relaxed text-fg-mute">
-            已实现：Electron 主进程 + preload 安全桥、<code className="font-mono text-fg-dim">local-file://</code>{' '}
-            白名单协议、目录递归扫描、ChordPro 元数据解析、搜索 / 类型筛选 / 收藏与阅读预览。
+            已实现：常驻 JSON 索引库（原子写 + 备份）、chokidar 增量监听与改名重联、
+            元数据抽屉、收藏迁移、歌单拖拽排序、最近练习记录。
           </p>
         </div>
       </div>
@@ -156,10 +158,15 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
   const previewText = useLibraryStore((state) => state.previewText)
   const previewLoading = useLibraryStore((state) => state.previewLoading)
   const previewError = useLibraryStore((state) => state.previewError)
+  const openMetadata = useLibraryStore((state) => state.openMetadata)
+  const openSetlist = useLibraryStore((state) => state.openSetlist)
 
   const reveal = (): void => {
     void window.api.system.reveal(song.filePath)
   }
+
+  const actionClass =
+    'flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg'
 
   return (
     <div className="flex h-full flex-col">
@@ -179,20 +186,32 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
             <p className="mt-1 text-[12px] text-fg-dim">{song.artist}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={reveal}
-            className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
-          >
-            <FolderOpen size={12} />
-            在文件夹中显示
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openSetlist({ mode: 'add', songId: song.id })}
+              className={actionClass}
+            >
+              <ListPlus size={12} />
+              加入歌单
+            </button>
+            <button type="button" onClick={() => openMetadata(song.id)} className={actionClass}>
+              <Pencil size={12} />
+              编辑信息
+            </button>
+            <button type="button" onClick={reveal} className={actionClass}>
+              <FolderOpen size={12} />
+              在文件夹中显示
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
           <Meta label="原调" value={song.key || '—'} mono />
           <Meta label="Capo" value={song.capo > 0 ? String(song.capo) : '—'} />
           <Meta label="BPM" value={song.bpm ? String(song.bpm) : '—'} />
+          <Meta label="练习" value={song.practiceCount > 0 ? `${song.practiceCount} 次` : '—'} />
+          <Meta label="最近练习" value={song.lastOpenedAt ? formatDate(song.lastOpenedAt) : '—'} />
           <Meta label="大小" value={formatBytes(song.fileSize)} />
           <Meta label="更新" value={formatDate(song.updatedAt)} />
           {song.tags.length > 0 && (

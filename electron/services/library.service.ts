@@ -1,8 +1,26 @@
 import { createHash } from 'node:crypto'
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { extname, join, resolve, sep } from 'node:path'
+import { open, readdir, readFile, stat } from 'node:fs/promises'
+import { basename, extname, join, resolve, sep } from 'node:path'
+import { watch } from 'chokidar'
+import type { FSWatcher } from 'chokidar'
 import { ChordProParser } from 'chordsheetjs'
-import type { LibraryScanResult, Song, SongSourceType } from '../../src/types/song'
+import { v4 as uuidv4 } from 'uuid'
+import type {
+  LibraryRoot,
+  LibrarySnapshot,
+  Playlist,
+  Song,
+  SongPatch,
+  SongSourceType
+} from '../../src/types/song'
+import {
+  flushDatabase,
+  getDatabase,
+  getDatabasePath,
+  initDatabase,
+  touchDatabase,
+  type StoredSong
+} from './database.service'
 
 const CHORDPRO_EXTENSIONS = new Set(['.pro', '.cho', '.chordpro', '.chopro', '.crd'])
 const PDF_EXTENSIONS = new Set(['.pdf'])
@@ -11,16 +29,67 @@ const IGNORED_DIRECTORIES = new Set(['node_modules', '.git', 'out', 'release', '
 const MAX_SCAN_ENTRIES = 20000
 const MAX_PARSE_BYTES = 2 * 1024 * 1024
 const MAX_TEXT_BYTES = 4 * 1024 * 1024
+const HASH_PREFIX_BYTES = 128 * 1024
+const ORPHAN_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const RENAME_WINDOW_MS = 10_000
+const WATCH_DEBOUNCE_MS = 300
+const EMIT_THROTTLE_MS = 200
 
-type ParsedSheet = ReturnType<ChordProParser['parse']>
+const SAMPLE_ROOT_ID = 'built-in-samples'
+
+type FileMeta = Pick<Song, 'title' | 'artist' | 'key' | 'capo' | 'bpm' | 'tags'>
+type WatchKind = 'upsert' | 'remove'
+
+interface WatchOperation {
+  kind: WatchKind
+  path: string
+}
+
+interface RenameCandidate {
+  songId: string
+  size: number
+  hash: string
+  at: number
+}
 
 /** 已绑定曲库根目录，`local-file://` 协议只允许读取这些目录内的文件。 */
 const allowedRoots = new Set<string>()
-let initialScan: LibraryScanResult | null = null
+const watchers = new Map<string, FSWatcher>()
+const listeners = new Set<(snapshot: LibrarySnapshot) => void>()
+
+let scanning = false
+let lastScanAt = 0
+let emitTimer: NodeJS.Timeout | null = null
+let pendingTimer: NodeJS.Timeout | null = null
+const pendingOperations = new Map<string, WatchOperation>()
+let recentRemovals: RenameCandidate[] = []
+
+let taskChain: Promise<unknown> = Promise.resolve()
+
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const result = taskChain.then(task, task)
+  taskChain = result.catch(() => undefined)
+  return result
+}
 
 function normalizeForCompare(target: string): string {
   const absolute = resolve(target)
   return process.platform === 'win32' ? absolute.toLowerCase() : absolute
+}
+
+function samePath(left: string, right: string): boolean {
+  return normalizeForCompare(left) === normalizeForCompare(right)
+}
+
+function isUnderRoot(target: string, root: string): boolean {
+  const normalizedTarget = normalizeForCompare(target)
+  const normalizedRoot = normalizeForCompare(root)
+  if (normalizedTarget === normalizedRoot) return true
+  return normalizedTarget.startsWith(normalizedRoot.endsWith(sep) ? normalizedRoot : `${normalizedRoot}${sep}`)
+}
+
+function findRootForPath(filePath: string): LibraryRoot | null {
+  return getDatabase().roots.find((root) => isUnderRoot(filePath, root.path)) ?? null
 }
 
 export function allowRoot(root: string): void {
@@ -31,7 +100,7 @@ export function isPathAllowed(target: string): boolean {
   const normalized = normalizeForCompare(target)
   for (const root of allowedRoots) {
     if (normalized === root) return true
-    if (normalized.startsWith(root.endsWith(sep) ? root : root + sep)) return true
+    if (normalized.startsWith(root.endsWith(sep) ? root : `${root}${sep}`)) return true
   }
   return false
 }
@@ -44,11 +113,17 @@ function detectSourceType(filePath: string): SongSourceType | null {
   return null
 }
 
-export function isTextSource(filePath: string): boolean {
+function isTextSource(filePath: string): boolean {
   return CHORDPRO_EXTENSIONS.has(extname(filePath).toLowerCase())
 }
 
-function readMetadata(parsed: ParsedSheet, name: string): string {
+function isIgnoredUnder(target: string, rootPath: string): boolean {
+  const relative = target.slice(rootPath.length).replace(/^[\\/]+/, '')
+  const segments = relative.split(/[\\/]/).filter(Boolean)
+  return segments.some((segment) => segment.startsWith('.') || IGNORED_DIRECTORIES.has(segment))
+}
+
+function readMetadata(parsed: ReturnType<ChordProParser['parse']>, name: string): string {
   const value = parsed.metadata.getSingleMetadataValue(name)
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -67,32 +142,36 @@ function splitTags(value: string): string[] {
     .slice(0, 12)
 }
 
-async function parseChordProFile(filePath: string, fileName: string): Promise<Partial<Song>> {
-  const fileStat = await stat(filePath)
-  if (fileStat.size > MAX_PARSE_BYTES) return {}
+function titleFromFileName(fileName: string): string {
+  return fileName.replace(/\.[^.]+$/, '')
+}
 
-  const raw = await readFile(filePath, 'utf8')
-  // 去掉可能的 BOM，避免首行 {title:} 解析失败。
-  const source = raw.replace(/^\uFEFF/, '')
+async function parseChordProMeta(filePath: string, fileName: string): Promise<FileMeta> {
+  const fallback: FileMeta = {
+    title: titleFromFileName(fileName),
+    artist: '未知歌手',
+    key: '',
+    capo: 0,
+    bpm: null,
+    tags: []
+  }
 
   try {
-    const parsed = new ChordProParser().parse(source)
-    const title = readMetadata(parsed, 'title')
-    const artist = readMetadata(parsed, 'artist')
+    const fileStat = await stat(filePath)
+    if (fileStat.size > MAX_PARSE_BYTES) return fallback
+
+    const raw = await readFile(filePath, 'utf8')
+    const parsed = new ChordProParser().parse(raw.replace(/^\uFEFF/, ''))
     return {
-      title: title || fileName.replace(/\.[^.]+$/, ''),
-      artist: artist || '未知歌手',
+      title: readMetadata(parsed, 'title') || fallback.title,
+      artist: readMetadata(parsed, 'artist') || fallback.artist,
       key: readMetadata(parsed, 'key'),
       capo: toPositiveInt(readMetadata(parsed, 'capo'), 0) ?? 0,
       bpm: toPositiveInt(readMetadata(parsed, 'tempo'), null),
       tags: splitTags([readMetadata(parsed, 'tags'), readMetadata(parsed, 'tag')].filter(Boolean).join(','))
     }
   } catch {
-    // 单个文件解析失败不应中断整次扫描。
-    return {
-      title: fileName.replace(/\.[^.]+$/, ''),
-      artist: '未知歌手'
-    }
+    return fallback
   }
 }
 
@@ -100,69 +179,577 @@ function buildSongId(filePath: string): string {
   return createHash('sha1').update(normalizeForCompare(filePath)).digest('hex').slice(0, 16)
 }
 
-async function buildSong(filePath: string, fileName: string, sourceType: SongSourceType, isSample: boolean): Promise<Song> {
-  const fileStat = await stat(filePath)
-  const meta = sourceType === 'chordpro' ? await parseChordProFile(filePath, fileName) : {}
-
-  return {
-    id: buildSongId(filePath),
-    filePath,
-    fileName,
-    sourceType,
-    title: meta.title ?? fileName.replace(/\.[^.]+$/, ''),
-    artist: meta.artist ?? '未知歌手',
-    key: meta.key ?? '',
-    capo: meta.capo ?? 0,
-    bpm: meta.bpm ?? null,
-    tags: meta.tags ?? [],
-    favorite: false,
-    fileSize: fileStat.size,
-    updatedAt: fileStat.mtimeMs,
-    isSample
+async function hashFilePrefix(filePath: string): Promise<string | null> {
+  try {
+    const handle = await open(filePath, 'r')
+    try {
+      const buffer = Buffer.alloc(HASH_PREFIX_BYTES)
+      const { bytesRead } = await handle.read(buffer, 0, HASH_PREFIX_BYTES, 0)
+      return createHash('sha1').update(buffer.subarray(0, bytesRead)).digest('hex')
+    } finally {
+      await handle.close()
+    }
+  } catch {
+    return null
   }
 }
 
-export async function scanFolder(root: string, options?: { isSample?: boolean }): Promise<LibraryScanResult> {
-  const isSample = options?.isSample ?? false
-  allowRoot(root)
+function titleFor(sourceType: SongSourceType, fileName: string, meta: FileMeta | null): Pick<Song, 'title' | 'artist' | 'key' | 'capo' | 'bpm' | 'tags'> {
+  if (sourceType === 'chordpro' && meta) return meta
+  return {
+    title: titleFromFileName(fileName),
+    artist: '未知歌手',
+    key: '',
+    capo: 0,
+    bpm: null,
+    tags: []
+  }
+}
 
-  const entries = await readdir(root, { recursive: true, withFileTypes: true })
-  const songs: Song[] = []
-  let skippedCount = 0
+function createStoredSong(
+  filePath: string,
+  fileName: string,
+  sourceType: SongSourceType,
+  info: { size: number; mtimeMs: number },
+  hash: string | null,
+  meta: FileMeta | null,
+  root: LibraryRoot
+): StoredSong {
+  const base = titleFor(sourceType, fileName, meta)
+  const id = buildSongId(filePath)
+  return {
+    id,
+    filePath,
+    fileName,
+    sourceType,
+    ...base,
+    favorite: getDatabase().pendingFavorites.includes(id),
+    fileSize: info.size,
+    updatedAt: info.mtimeMs,
+    addedAt: Date.now(),
+    isSample: root.isSample,
+    lastOpenedAt: null,
+    practiceCount: 0,
+    missing: false,
+    contentHash: hash,
+    missingAt: null,
+    userEdited: false
+  }
+}
+
+function applyFileToSong(
+  song: StoredSong,
+  filePath: string,
+  fileName: string,
+  sourceType: SongSourceType,
+  info: { size: number; mtimeMs: number },
+  hash: string | null,
+  meta: FileMeta | null,
+  root: LibraryRoot
+): void {
+  song.filePath = filePath
+  song.fileName = fileName
+  song.sourceType = sourceType
+  song.fileSize = info.size
+  song.updatedAt = info.mtimeMs
+  song.contentHash = hash
+  song.isSample = root.isSample
+  song.missing = false
+  song.missingAt = null
+
+  if (!song.userEdited) {
+    Object.assign(song, titleFor(sourceType, fileName, meta))
+  }
+}
+
+function publicSong(song: StoredSong): Song {
+  return {
+    id: song.id,
+    filePath: song.filePath,
+    fileName: song.fileName,
+    sourceType: song.sourceType,
+    title: song.title,
+    artist: song.artist,
+    key: song.key,
+    capo: song.capo,
+    bpm: song.bpm,
+    tags: song.tags,
+    favorite: song.favorite,
+    fileSize: song.fileSize,
+    updatedAt: song.updatedAt,
+    addedAt: song.addedAt,
+    isSample: song.isSample,
+    lastOpenedAt: song.lastOpenedAt,
+    practiceCount: song.practiceCount,
+    missing: song.missing
+  }
+}
+
+export function getLibrarySnapshot(): LibrarySnapshot {
+  const database = getDatabase()
+  return {
+    songs: database.songs.map(publicSong),
+    roots: database.roots.map((root) => ({ ...root })),
+    playlists: database.playlists.map((playlist) => ({ ...playlist, songIds: [...playlist.songIds] })),
+    scanning,
+    favoritesMigrationPending: !database.favoritesMigrated,
+    lastScanAt
+  }
+}
+
+export function subscribeLibrary(listener: (snapshot: LibrarySnapshot) => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+function emitNow(): void {
+  if (emitTimer) {
+    clearTimeout(emitTimer)
+    emitTimer = null
+  }
+  const snapshot = getLibrarySnapshot()
+  for (const listener of listeners) {
+    try {
+      listener(snapshot)
+    } catch (error) {
+      console.error('[tabflow] 索引订阅回调失败', error)
+    }
+  }
+}
+
+function emitLibraryChange(immediate = false): void {
+  if (immediate) {
+    emitNow()
+    return
+  }
+  if (emitTimer) return
+  emitTimer = setTimeout(() => {
+    emitTimer = null
+    emitNow()
+  }, EMIT_THROTTLE_MS)
+}
+
+function purgeExpiredOrphans(): void {
+  const database = getDatabase()
+  const now = Date.now()
+  const expired = new Set(
+    database.songs
+      .filter((song) => song.missing && song.missingAt !== null && now - song.missingAt > ORPHAN_TTL_MS)
+      .map((song) => song.id)
+  )
+  if (expired.size === 0) return
+
+  database.songs = database.songs.filter((song) => !expired.has(song.id))
+  for (const playlist of database.playlists) {
+    playlist.songIds = playlist.songIds.filter((songId) => !expired.has(songId))
+  }
+  touchDatabase()
+}
+
+async function scanRoot(root: LibraryRoot): Promise<void> {
+  let entries
+  try {
+    entries = await readdir(root.path, { recursive: true, withFileTypes: true })
+  } catch (error) {
+    console.error(`[tabflow] 无法读取曲库目录：${root.path}`, error)
+    return
+  }
+
+  const database = getDatabase()
+  const existingByPath = new Map<string, StoredSong>()
+  for (const song of database.songs) {
+    if (isUnderRoot(song.filePath, root.path)) {
+      existingByPath.set(normalizeForCompare(song.filePath), song)
+    }
+  }
+
+  const seen = new Set<string>()
+  const pendingCreates: StoredSong[] = []
 
   for (const entry of entries.slice(0, MAX_SCAN_ENTRIES)) {
     if (entry.isDirectory()) continue
+    if (entry.name.startsWith('.')) continue
 
-    const fileName = entry.name
-    if (fileName.startsWith('.')) continue
+    const parentPath = entry.parentPath || root.path
+    const filePath = join(parentPath, entry.name)
+    if (isIgnoredUnder(filePath, root.path)) continue
 
-    const parentPath = entry.parentPath || root
-    const segments = parentPath.split(/[\\/]/)
-    if (segments.some((segment) => IGNORED_DIRECTORIES.has(segment))) {
-      skippedCount += 1
-      continue
-    }
-
-    const sourceType = detectSourceType(fileName)
+    const sourceType = detectSourceType(entry.name)
     if (!sourceType) continue
 
-    const filePath = join(parentPath, fileName)
+    const key = normalizeForCompare(filePath)
+    seen.add(key)
+    const existing = existingByPath.get(key)
+
     try {
-      songs.push(await buildSong(filePath, fileName, sourceType, isSample))
+      const info = await stat(filePath)
+      if (existing && !existing.missing && existing.fileSize === info.size && existing.updatedAt === info.mtimeMs) {
+        continue
+      }
+
+      const hash = await hashFilePrefix(filePath)
+      const meta = sourceType === 'chordpro' ? await parseChordProMeta(filePath, entry.name) : null
+
+      if (existing) {
+        applyFileToSong(existing, filePath, entry.name, sourceType, info, hash, meta, root)
+      } else {
+        pendingCreates.push(createStoredSong(filePath, entry.name, sourceType, info, hash, meta, root))
+      }
     } catch {
-      skippedCount += 1
+      // 文件在扫描过程中被删除或无权限，跳过即可。
     }
   }
 
-  songs.sort((a, b) => a.title.localeCompare(b.title, 'zh-Hans-CN'))
+  const missing = [...existingByPath.values()].filter(
+    (song) => !seen.has(normalizeForCompare(song.filePath)) && !song.missing
+  )
+  const matched = new Set<string>()
 
-  return {
-    folder: root,
-    songs,
-    scannedAt: Date.now(),
-    skippedCount,
-    isSample
+  for (const candidate of pendingCreates) {
+    const renamed = missing.find(
+      (song) =>
+        !matched.has(song.id) &&
+        song.contentHash !== null &&
+        candidate.contentHash !== null &&
+        song.fileSize === candidate.fileSize &&
+        song.contentHash === candidate.contentHash
+    )
+
+    if (renamed) {
+      matched.add(renamed.id)
+      renamed.filePath = candidate.filePath
+      renamed.fileName = candidate.fileName
+      renamed.sourceType = candidate.sourceType
+      renamed.fileSize = candidate.fileSize
+      renamed.updatedAt = candidate.updatedAt
+      renamed.contentHash = candidate.contentHash
+      renamed.isSample = candidate.isSample
+      renamed.missing = false
+      renamed.missingAt = null
+      if (!renamed.userEdited) {
+        renamed.title = candidate.title
+        renamed.artist = candidate.artist
+        renamed.key = candidate.key
+        renamed.capo = candidate.capo
+        renamed.bpm = candidate.bpm
+        renamed.tags = [...candidate.tags]
+      }
+    } else {
+      database.songs.push(candidate)
+    }
   }
+
+  for (const song of missing) {
+    if (matched.has(song.id)) continue
+    song.missing = true
+    song.missingAt = Date.now()
+  }
+
+  root.lastScanAt = Date.now()
+  touchDatabase()
+}
+
+async function scanAllRoots(): Promise<void> {
+  const startedAt = Date.now()
+  scanning = true
+  emitLibraryChange(true)
+  try {
+    for (const root of getDatabase().roots) {
+      await scanRoot(root)
+    }
+    lastScanAt = Date.now()
+    touchDatabase()
+  } finally {
+    scanning = false
+    const database = getDatabase()
+    if (database.pendingFavorites.length > 0) {
+      database.pendingFavorites = []
+      touchDatabase()
+    }
+    console.log(
+      `[tabflow] 曲库扫描完成：${database.roots.length} 个目录，${database.songs.length} 条记录，用时 ${Date.now() - startedAt}ms`
+    )
+    emitLibraryChange(true)
+  }
+}
+
+function startWatcher(rootPath: string): void {
+  const key = normalizeForCompare(rootPath)
+  if (watchers.has(key)) return
+
+  const watcher = watch(rootPath, {
+    ignoreInitial: true,
+    followSymlinks: false,
+    awaitWriteFinish: { stabilityThreshold: 400, pollInterval: 100 },
+    ignored: (target: string) => isIgnoredUnder(target, rootPath)
+  })
+
+  watcher.on('add', (filePath: string) => queueWatchOperation('upsert', filePath))
+  watcher.on('change', (filePath: string) => queueWatchOperation('upsert', filePath))
+  watcher.on('unlink', (filePath: string) => queueWatchOperation('remove', filePath))
+  watcher.on('error', (error: unknown) => console.error(`[tabflow] 文件监听失败：${rootPath}`, error))
+
+  watchers.set(key, watcher)
+}
+
+function queueWatchOperation(kind: WatchKind, filePath: string): void {
+  if (!detectSourceType(filePath)) return
+  const root = findRootForPath(filePath)
+  if (!root || isIgnoredUnder(filePath, root.path)) return
+
+  pendingOperations.set(normalizeForCompare(filePath), { kind, path: filePath })
+  if (pendingTimer) clearTimeout(pendingTimer)
+  pendingTimer = setTimeout(() => {
+    pendingTimer = null
+    const operations = [...pendingOperations.values()]
+    pendingOperations.clear()
+    void enqueue(() => processWatchBatch(operations)).catch((error: unknown) => {
+      console.error('[tabflow] 处理文件变更失败', error)
+    })
+  }, WATCH_DEBOUNCE_MS)
+}
+
+function pruneRenameCandidates(): void {
+  const cutoff = Date.now() - RENAME_WINDOW_MS
+  recentRemovals = recentRemovals.filter((candidate) => candidate.at >= cutoff)
+}
+
+function findRenameCandidate(size: number, hash: string | null): StoredSong | null {
+  if (!hash) return null
+  pruneRenameCandidates()
+
+  for (const candidate of recentRemovals) {
+    if (candidate.size !== size || candidate.hash !== hash) continue
+    const song = getDatabase().songs.find((item) => item.id === candidate.songId)
+    if (song?.missing) return song
+  }
+  return null
+}
+
+async function upsertFromWatcher(filePath: string): Promise<void> {
+  const root = findRootForPath(filePath)
+  if (!root) return
+
+  const fileName = basename(filePath)
+  const sourceType = detectSourceType(fileName)
+  if (!sourceType) return
+
+  const database = getDatabase()
+  const info = await stat(filePath)
+  const hash = await hashFilePrefix(filePath)
+  const meta = sourceType === 'chordpro' ? await parseChordProMeta(filePath, fileName) : null
+
+  const existing = database.songs.find((song) => samePath(song.filePath, filePath))
+  if (existing) {
+    applyFileToSong(existing, filePath, fileName, sourceType, info, hash, meta, root)
+    touchDatabase()
+    return
+  }
+
+  const renamed = findRenameCandidate(info.size, hash)
+  if (renamed) {
+    applyFileToSong(renamed, filePath, fileName, sourceType, info, hash, meta, root)
+    recentRemovals = recentRemovals.filter((candidate) => candidate.songId !== renamed.id)
+    touchDatabase()
+    return
+  }
+
+  database.songs.push(createStoredSong(filePath, fileName, sourceType, info, hash, meta, root))
+  touchDatabase()
+}
+
+async function processWatchBatch(operations: WatchOperation[]): Promise<void> {
+  const database = getDatabase()
+  let changed = false
+
+  for (const operation of operations) {
+    if (operation.kind !== 'remove') continue
+    const song = database.songs.find((item) => samePath(item.filePath, operation.path))
+    if (!song || song.missing) continue
+
+    song.missing = true
+    song.missingAt = Date.now()
+    if (song.contentHash) {
+      recentRemovals.push({
+        songId: song.id,
+        size: song.fileSize,
+        hash: song.contentHash,
+        at: Date.now()
+      })
+    }
+    changed = true
+  }
+
+  for (const operation of operations) {
+    if (operation.kind !== 'upsert') continue
+    try {
+      await upsertFromWatcher(operation.path)
+      changed = true
+    } catch {
+      // 文件可能已被再次移动；下一次事件会补上。
+    }
+  }
+
+  if (changed) {
+    touchDatabase()
+    emitLibraryChange()
+  }
+}
+
+export async function initLibrary(samplesDirectory: string): Promise<void> {
+  await initDatabase()
+  const database = getDatabase()
+
+  purgeExpiredOrphans()
+
+  if (!database.roots.some((root) => root.isSample)) {
+    database.roots.push({
+      id: SAMPLE_ROOT_ID,
+      path: samplesDirectory,
+      isSample: true,
+      addedAt: Date.now(),
+      lastScanAt: 0
+    })
+    touchDatabase()
+  }
+
+  for (const root of database.roots) {
+    allowRoot(root.path)
+    startWatcher(root.path)
+    lastScanAt = Math.max(lastScanAt, root.lastScanAt)
+  }
+
+  // 先让界面拿到旧索引，再后台补扫；避免 500 个文件挡住窗口。
+  void enqueue(scanAllRoots).catch((error: unknown) => {
+    console.error('[tabflow] 启动扫描失败', error)
+  })
+}
+
+export async function refreshLibrary(): Promise<LibrarySnapshot> {
+  await enqueue(scanAllRoots)
+  return getLibrarySnapshot()
+}
+
+export async function addLibraryRoot(folder: string): Promise<LibrarySnapshot> {
+  const absolute = resolve(folder)
+  const database = getDatabase()
+
+  let root = database.roots.find((item) => samePath(item.path, absolute))
+  if (!root) {
+    root = {
+      id: uuidv4(),
+      path: absolute,
+      isSample: false,
+      addedAt: Date.now(),
+      lastScanAt: 0
+    }
+    database.roots.push(root)
+    touchDatabase()
+  }
+
+  allowRoot(absolute)
+  startWatcher(absolute)
+
+  const target = root
+  await enqueue(async () => {
+    await scanRoot(target)
+    lastScanAt = Date.now()
+    touchDatabase()
+  })
+
+  emitLibraryChange(true)
+  return getLibrarySnapshot()
+}
+
+export function updateSong(songId: string, patch: SongPatch): Song {
+  const song = getDatabase().songs.find((item) => item.id === songId)
+  if (!song) throw new Error('曲目不存在')
+
+  let metadataChanged = false
+
+  if (typeof patch.title === 'string') {
+    song.title = patch.title.trim().slice(0, 200) || '未命名曲目'
+    metadataChanged = true
+  }
+  if (typeof patch.artist === 'string') {
+    song.artist = patch.artist.trim().slice(0, 120) || '未知歌手'
+    metadataChanged = true
+  }
+  if (typeof patch.key === 'string') {
+    song.key = patch.key.trim().slice(0, 20)
+    metadataChanged = true
+  }
+  if (typeof patch.capo === 'number' && Number.isFinite(patch.capo)) {
+    song.capo = Math.min(12, Math.max(0, Math.round(patch.capo)))
+    metadataChanged = true
+  }
+  if (patch.bpm === null) {
+    song.bpm = null
+    metadataChanged = true
+  } else if (typeof patch.bpm === 'number' && Number.isFinite(patch.bpm)) {
+    song.bpm = Math.min(400, Math.max(20, Math.round(patch.bpm)))
+    metadataChanged = true
+  }
+  if (Array.isArray(patch.tags)) {
+    const seen = new Set<string>()
+    song.tags = patch.tags
+      .filter((tag): tag is string => typeof tag === 'string')
+      .map((tag) => tag.trim().slice(0, 24))
+      .filter((tag) => {
+        if (!tag || seen.has(tag)) return false
+        seen.add(tag)
+        return true
+      })
+      .slice(0, 12)
+    metadataChanged = true
+  }
+  if (typeof patch.favorite === 'boolean') {
+    song.favorite = patch.favorite
+  }
+
+  if (metadataChanged) song.userEdited = true
+
+  touchDatabase()
+  emitLibraryChange(true)
+  return publicSong(song)
+}
+
+export function setFavorite(songId: string, favorite: boolean): Song {
+  const song = getDatabase().songs.find((item) => item.id === songId)
+  if (!song) throw new Error('曲目不存在')
+
+  song.favorite = favorite
+  touchDatabase()
+  emitLibraryChange(true)
+  return publicSong(song)
+}
+
+export function recordOpen(songId: string): Song {
+  const song = getDatabase().songs.find((item) => item.id === songId)
+  if (!song) throw new Error('曲目不存在')
+
+  song.lastOpenedAt = Date.now()
+  song.practiceCount += 1
+  touchDatabase()
+  emitLibraryChange()
+  return publicSong(song)
+}
+
+export function migrateFavorites(songIds: string[]): void {
+  const database = getDatabase()
+  const valid = new Set(songIds.filter((songId): songId is string => typeof songId === 'string'))
+
+  database.pendingFavorites = [...valid]
+
+  if (valid.size > 0) {
+    for (const song of database.songs) {
+      if (valid.has(song.id)) song.favorite = true
+    }
+  }
+
+  database.favoritesMigrated = true
+  touchDatabase()
+  emitLibraryChange(true)
 }
 
 export async function readTextFile(filePath: string): Promise<string> {
@@ -181,10 +768,121 @@ export async function readTextFile(filePath: string): Promise<string> {
   return (await readFile(filePath, 'utf8')).replace(/^\uFEFF/, '')
 }
 
-export function setInitialScan(result: LibraryScanResult | null): void {
-  initialScan = result
+function validatePlaylistName(name: unknown): string {
+  if (typeof name !== 'string') throw new Error('歌单名称无效')
+  const trimmed = name.trim().slice(0, 60)
+  if (!trimmed) throw new Error('歌单名称不能为空')
+  return trimmed
 }
 
-export function getInitialScan(): LibraryScanResult | null {
-  return initialScan
+function findPlaylist(playlistId: string): Playlist {
+  const playlist = getDatabase().playlists.find((item) => item.id === playlistId)
+  if (!playlist) throw new Error('歌单不存在')
+  return playlist
+}
+
+export function createPlaylist(name: string): Playlist {
+  const database = getDatabase()
+  const trimmed = validatePlaylistName(name)
+  if (database.playlists.some((playlist) => playlist.name.toLowerCase() === trimmed.toLowerCase())) {
+    throw new Error('已存在同名歌单')
+  }
+
+  const now = Date.now()
+  const playlist: Playlist = {
+    id: uuidv4(),
+    name: trimmed,
+    songIds: [],
+    createdAt: now,
+    updatedAt: now
+  }
+  database.playlists.push(playlist)
+  touchDatabase()
+  emitLibraryChange(true)
+  return { ...playlist, songIds: [...playlist.songIds] }
+}
+
+export function renamePlaylist(playlistId: string, name: string): Playlist {
+  const database = getDatabase()
+  const playlist = findPlaylist(playlistId)
+  const trimmed = validatePlaylistName(name)
+  if (
+    database.playlists.some(
+      (item) => item.id !== playlistId && item.name.toLowerCase() === trimmed.toLowerCase()
+    )
+  ) {
+    throw new Error('已存在同名歌单')
+  }
+
+  playlist.name = trimmed
+  playlist.updatedAt = Date.now()
+  touchDatabase()
+  emitLibraryChange(true)
+  return { ...playlist, songIds: [...playlist.songIds] }
+}
+
+export function deletePlaylist(playlistId: string): void {
+  const database = getDatabase()
+  const index = database.playlists.findIndex((item) => item.id === playlistId)
+  if (index < 0) throw new Error('歌单不存在')
+
+  database.playlists.splice(index, 1)
+  touchDatabase()
+  emitLibraryChange(true)
+}
+
+export function addSongToPlaylist(playlistId: string, songId: string): Playlist {
+  const database = getDatabase()
+  const playlist = findPlaylist(playlistId)
+  if (!database.songs.some((song) => song.id === songId)) throw new Error('曲目不存在')
+
+  if (!playlist.songIds.includes(songId)) {
+    playlist.songIds.push(songId)
+    playlist.updatedAt = Date.now()
+    touchDatabase()
+    emitLibraryChange(true)
+  }
+  return { ...playlist, songIds: [...playlist.songIds] }
+}
+
+export function removeSongFromPlaylist(playlistId: string, songId: string): Playlist {
+  const playlist = findPlaylist(playlistId)
+  const index = playlist.songIds.indexOf(songId)
+  if (index >= 0) {
+    playlist.songIds.splice(index, 1)
+    playlist.updatedAt = Date.now()
+    touchDatabase()
+    emitLibraryChange(true)
+  }
+  return { ...playlist, songIds: [...playlist.songIds] }
+}
+
+export function reorderPlaylist(playlistId: string, songIds: string[]): Playlist {
+  const database = getDatabase()
+  const playlist = findPlaylist(playlistId)
+  const validIds = new Set(database.songs.map((song) => song.id))
+  const next = songIds.filter((songId): songId is string => validIds.has(songId))
+
+  // 去重后必须与歌单现有集合一致，避免渲染层传错数组把歌弄丢。
+  if (next.length !== playlist.songIds.length || new Set(next).size !== playlist.songIds.length) {
+    throw new Error('歌单排序数据不完整')
+  }
+
+  playlist.songIds = next
+  playlist.updatedAt = Date.now()
+  touchDatabase()
+  emitLibraryChange(true)
+  return { ...playlist, songIds: [...playlist.songIds] }
+}
+
+export async function disposeLibrary(): Promise<void> {
+  for (const watcher of watchers.values()) {
+    void watcher.close()
+  }
+  watchers.clear()
+  await flushDatabase()
+}
+
+export function getLibraryDatabasePath(): string {
+  return getDatabasePath()
 }

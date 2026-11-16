@@ -5,6 +5,7 @@ import {
   Library,
   ListMusic,
   Loader2,
+  Plus,
   RefreshCw,
   Star
 } from 'lucide-react'
@@ -39,29 +40,36 @@ function NavItem({ icon: Icon, label, count, active, onClick }: NavItemProps): J
 
 const NAV_ITEMS: Array<{ key: LibraryFilter; label: string; icon: typeof Library }> = [
   { key: 'all', label: '全部曲谱', icon: Library },
-  { key: 'recent', label: '最近更新', icon: Clock3 },
+  { key: 'recent', label: '最近练习', icon: Clock3 },
   { key: 'favorite', label: '收藏', icon: Star }
 ]
 
 export function Sidebar(): JSX.Element {
   const songs = useLibraryStore((state) => state.songs)
+  const playlists = useLibraryStore((state) => state.playlists)
   const filter = useLibraryStore((state) => state.filter)
+  const activePlaylistId = useLibraryStore((state) => state.activePlaylistId)
   const setFilter = useLibraryStore((state) => state.setFilter)
+  const openPlaylist = useLibraryStore((state) => state.openPlaylist)
+  const openSetlist = useLibraryStore((state) => state.openSetlist)
   const folder = useLibraryStore((state) => state.folder)
   const scanning = useLibraryStore((state) => state.scanning)
   const bindFolder = useLibraryStore((state) => state.bindFolder)
   const refresh = useLibraryStore((state) => state.refresh)
 
-  const favoriteCount = songs.filter((song) => song.favorite).length
+  const songById = new Map(songs.map((song) => [song.id, song]))
+  const favoriteCount = songs.filter((song) => song.favorite && !song.missing).length
+  const recentCount = songs.filter((song) => song.lastOpenedAt && !song.missing).length
 
   const countFor = (key: LibraryFilter): number => {
     if (key === 'favorite') return favoriteCount
-    return songs.length
+    if (key === 'recent') return recentCount
+    return songs.filter((song) => !song.missing).length
   }
 
   return (
     <aside className="flex w-[232px] shrink-0 flex-col border-r border-line bg-panel">
-      <div className="px-3 pt-3.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-3.5">
         <p className="px-2 pb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-fg-mute">曲库</p>
         <nav className="space-y-0.5">
           {NAV_ITEMS.map((item) => (
@@ -76,19 +84,63 @@ export function Sidebar(): JSX.Element {
           ))}
         </nav>
 
-        <p className="mt-5 px-2 pb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-fg-mute">歌单</p>
-        <div className="rounded-lg border border-dashed border-line-strong/70 bg-panel-2/40 px-2.5 py-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-fg-dim">
-            <ListMusic size={12} className="text-fg-mute" />
-            暂无歌单
-          </div>
-          <p className="mt-1 text-[10px] leading-relaxed text-fg-mute">
-            歌单管理与拖拽排序将在 Phase 1 接入
-          </p>
+        <div className="mt-5 flex items-center justify-between px-2 pb-2">
+          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-fg-mute">歌单</p>
+          <button
+            type="button"
+            aria-label="新建歌单"
+            onClick={() => openSetlist({ mode: 'manage' })}
+            className="rounded p-0.5 text-fg-mute transition-colors hover:bg-panel-2 hover:text-accent"
+          >
+            <Plus size={13} />
+          </button>
         </div>
+
+        {playlists.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => openSetlist({ mode: 'manage' })}
+            className="w-full rounded-lg border border-dashed border-line-strong/70 bg-panel-2/40 px-2.5 py-2.5 text-left transition-colors hover:border-accent/30 hover:bg-panel-2"
+          >
+            <span className="flex items-center gap-1.5 text-[11px] text-fg-dim">
+              <ListMusic size={12} className="text-fg-mute" />
+              还没有歌单
+            </span>
+            <span className="mt-1 block text-[10px] text-fg-mute">点击新建，把常弹的曲子收在一起</span>
+          </button>
+        ) : (
+          <div className="space-y-0.5">
+            {playlists.map((playlist) => {
+              const count = playlist.songIds.filter((songId) => {
+                const song = songById.get(songId)
+                return song && !song.missing
+              }).length
+              const active = filter === 'playlist' && activePlaylistId === playlist.id
+
+              return (
+                <button
+                  key={playlist.id}
+                  type="button"
+                  onClick={() => openPlaylist(playlist.id)}
+                  className={cn(
+                    'group flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-[12px] transition-colors',
+                    active ? 'bg-panel-3 text-fg' : 'text-fg-dim hover:bg-panel-2 hover:text-fg'
+                  )}
+                >
+                  <ListMusic
+                    size={14}
+                    className={active ? 'text-accent' : 'text-fg-mute group-hover:text-fg-dim'}
+                  />
+                  <span className="flex-1 truncate text-left">{playlist.name}</span>
+                  <span className="text-[10px] tabular-nums text-fg-mute">{count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
-      <div className="mt-auto space-y-2 border-t border-line p-3">
+      <div className="space-y-2 border-t border-line p-3">
         <button
           type="button"
           onClick={() => void bindFolder()}

@@ -38,8 +38,9 @@ const SOURCE_STYLE: Record<SongSourceType, string> = {
 
 const FILTER_TITLE: Record<string, string> = {
   all: '全部曲谱',
-  recent: '最近更新',
-  favorite: '我的收藏'
+  recent: '最近练习',
+  favorite: '我的收藏',
+  playlist: '歌单'
 }
 
 function SongRow({
@@ -128,8 +129,10 @@ function SongRow({
 
 export function SongListPanel(): JSX.Element {
   const songs = useLibraryStore((state) => state.songs)
+  const playlists = useLibraryStore((state) => state.playlists)
   const query = useLibraryStore((state) => state.query)
   const filter = useLibraryStore((state) => state.filter)
+  const activePlaylistId = useLibraryStore((state) => state.activePlaylistId)
   const typeFilter = useLibraryStore((state) => state.typeFilter)
   const sort = useLibraryStore((state) => state.sort)
   const selectedId = useLibraryStore((state) => state.selectedId)
@@ -146,18 +149,29 @@ export function SongListPanel(): JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const [searchFocused, setSearchFocused] = useState(false)
 
-  const visibleSongs = useMemo(
-    () => filterSongs({ songs, query, filter, typeFilter, sort }),
-    [songs, query, filter, typeFilter, sort]
-  )
+  const visibleSongs = useMemo(() => {
+    const activePlaylist = playlists.find((playlist) => playlist.id === activePlaylistId)
+    return filterSongs({
+      songs,
+      query,
+      filter,
+      typeFilter,
+      sort,
+      playlistSongIds: activePlaylist?.songIds
+    })
+  }, [songs, playlists, activePlaylistId, query, filter, typeFilter, sort])
+
+  const availableSongs = useMemo(() => songs.filter((song) => !song.missing), [songs])
+  const activePlaylist = playlists.find((playlist) => playlist.id === activePlaylistId)
+  const title = filter === 'playlist' ? (activePlaylist?.name ?? '歌单') : FILTER_TITLE[filter]
 
   const typeCounts = useMemo(() => {
-    const counts: Record<TypeFilter, number> = { all: songs.length, chordpro: 0, pdf: 0, image: 0 }
-    for (const song of songs) {
+    const counts: Record<TypeFilter, number> = { all: availableSongs.length, chordpro: 0, pdf: 0, image: 0 }
+    for (const song of availableSongs) {
       counts[song.sourceType] += 1
     }
     return counts
-  }, [songs])
+  }, [availableSongs])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => {
@@ -203,15 +217,15 @@ export function SongListPanel(): JSX.Element {
   }, [selectedId])
 
   const loading = bootstrapping || (scanning && songs.length === 0)
-  const showEmpty = !loading && songs.length === 0
+  const showEmpty = !loading && availableSongs.length === 0
 
   return (
     <section className="flex w-[352px] shrink-0 flex-col border-r border-line bg-panel">
       <div className="shrink-0 border-b border-line px-3.5 pb-3 pt-3.5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-[13px] font-semibold text-fg">{FILTER_TITLE[filter]}</h2>
+          <h2 className="text-[13px] font-semibold text-fg">{title}</h2>
           <span className="text-[10px] tabular-nums text-fg-mute">
-            {visibleSongs.length} / {songs.length}
+            {visibleSongs.length} / {availableSongs.length}
           </span>
         </div>
 
@@ -256,17 +270,30 @@ export function SongListPanel(): JSX.Element {
             </button>
           ))}
 
-          <label className="ml-auto flex items-center gap-0.5 text-[10px] text-fg-mute">
-            <ChevronDown size={11} />
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value === 'updated' ? 'updated' : 'title')}
-              className="appearance-none bg-transparent pr-0.5 text-[10px] text-fg-dim focus:outline-none"
-            >
-              <option value="title">按标题</option>
-              <option value="updated">按更新</option>
-            </select>
-          </label>
+          {filter === 'playlist' ? (
+            <span className="ml-auto text-[10px] text-fg-mute">歌单顺序</span>
+          ) : (
+            <label className="ml-auto flex items-center gap-0.5 text-[10px] text-fg-mute">
+              <ChevronDown size={11} />
+              <select
+                value={sort}
+                onChange={(event) =>
+                  setSort(
+                    event.target.value === 'updated'
+                      ? 'updated'
+                      : event.target.value === 'recent'
+                        ? 'recent'
+                        : 'title'
+                  )
+                }
+                className="appearance-none bg-transparent pr-0.5 text-[10px] text-fg-dim focus:outline-none"
+              >
+                <option value="title">按标题</option>
+                <option value="updated">按更新</option>
+                <option value="recent">按练习</option>
+              </select>
+            </label>
+          )}
         </div>
       </div>
 
@@ -306,10 +333,22 @@ export function SongListPanel(): JSX.Element {
           </div>
         )}
 
-        {!loading && songs.length > 0 && visibleSongs.length === 0 && (
+        {!loading && availableSongs.length > 0 && visibleSongs.length === 0 && (
           <div className="mt-12 space-y-1 px-6 text-center">
-            <p className="text-[12px] text-fg-dim">没有匹配的曲目</p>
-            <p className="text-[10.5px] text-fg-mute">换个关键词，或清空筛选条件</p>
+            <p className="text-[12px] text-fg-dim">
+              {filter === 'playlist'
+                ? '这个歌单还没有曲目'
+                : filter === 'recent'
+                  ? '还没有练习记录'
+                  : '没有匹配的曲目'}
+            </p>
+            <p className="text-[10.5px] leading-relaxed text-fg-mute">
+              {filter === 'playlist'
+                ? '在曲目详情点「加入歌单」，或从歌单管理里添加'
+                : filter === 'recent'
+                  ? '打开任意曲目后会自动记录练习时间'
+                  : '换个关键词，或清空筛选条件'}
+            </p>
           </div>
         )}
 

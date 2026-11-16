@@ -14,17 +14,49 @@ export interface Song {
   favorite: boolean
   fileSize: number
   updatedAt: number
+  addedAt: number
   isSample: boolean
+  lastOpenedAt: number | null
+  practiceCount: number
+  missing: boolean
 }
 
-export interface LibraryScanResult {
-  folder: string
+/** 元数据抽屉提交的可编辑字段。 */
+export interface SongPatch {
+  title?: string
+  artist?: string
+  key?: string
+  capo?: number
+  bpm?: number | null
+  tags?: string[]
+  favorite?: boolean
+}
+
+export interface LibraryRoot {
+  id: string
+  path: string
+  isSample: boolean
+  addedAt: number
+  lastScanAt: number
+}
+
+export interface Playlist {
+  id: string
+  name: string
+  songIds: string[]
+  createdAt: number
+  updatedAt: number
+}
+
+export interface LibrarySnapshot {
   songs: Song[]
-  scannedAt: number
-  skippedCount: number
-  isSample: boolean
+  roots: LibraryRoot[]
+  playlists: Playlist[]
+  scanning: boolean
+  favoritesMigrationPending: boolean
+  lastScanAt: number
 }
 
-export type LibraryFilter = 'all' | 'recent' | 'favorite'
+export type LibraryFilter = 'all' | 'recent' | 'favorite' | 'playlist'
 export type TypeFilter = 'all' | SongSourceType
-export type SortKey = 'title' | 'updated'
+export type SortKey = 'title' | 'updated' | 'recent'

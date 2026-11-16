@@ -1,4 +1,4 @@
-import type { LibraryScanResult } from './song'
+import type { LibrarySnapshot, Playlist, Song, SongPatch } from './song'
 
 export interface AppInfo {
   platform: string
@@ -13,14 +13,32 @@ export interface AppInfo {
 }
 
 export interface LibraryApi {
-  /** 启动时自动载入的内置示例曲库（无则返回 null）。 */
-  initial: () => Promise<LibraryScanResult | null>
-  /** 打开系统文件夹选择框并扫描所选目录。 */
-  pickFolder: () => Promise<LibraryScanResult | null>
-  /** 扫描指定目录（用于后续的「重新扫描」）。 */
-  scan: (folder: string) => Promise<LibraryScanResult>
-  /** 读取曲谱文本内容（仅限已绑定目录内的 ChordPro 文本）。 */
+  /** 启动快照：优先返回索引库里的数据，扫描在后台继续。 */
+  initial: () => Promise<LibrarySnapshot>
+  /** 打开系统文件夹选择框，绑定并扫描所选目录。 */
+  pickFolder: () => Promise<LibrarySnapshot | null>
+  /** 重新扫描全部已绑定目录。 */
+  refresh: () => Promise<LibrarySnapshot>
+  /** 更新曲目元数据（不会改写源文件）。 */
+  updateSong: (songId: string, patch: SongPatch) => Promise<Song>
+  toggleFavorite: (songId: string, favorite: boolean) => Promise<Song>
+  /** 记录一次打开/练习。 */
+  recordOpen: (songId: string) => Promise<Song>
+  /** 把旧版 localStorage 收藏一次性合并进索引库。 */
+  migrateFavorites: (songIds: string[]) => Promise<void>
+  /** 读取 ChordPro 文本（仅限已绑定目录）。 */
   readText: (filePath: string) => Promise<string>
+  /** 订阅索引变化（文件监听、抓取进度、元数据编辑）。返回取消订阅函数。 */
+  onChanged: (callback: (snapshot: LibrarySnapshot) => void) => () => void
+}
+
+export interface PlaylistApi {
+  create: (name: string) => Promise<Playlist>
+  rename: (playlistId: string, name: string) => Promise<Playlist>
+  remove: (playlistId: string) => Promise<void>
+  reorder: (playlistId: string, songIds: string[]) => Promise<Playlist>
+  addSong: (playlistId: string, songId: string) => Promise<Playlist>
+  removeSong: (playlistId: string, songId: string) => Promise<Playlist>
 }
 
 export interface SystemApi {
@@ -33,5 +51,6 @@ export interface SystemApi {
 
 export interface TabflowApi {
   library: LibraryApi
+  playlists: PlaylistApi
   system: SystemApi
 }

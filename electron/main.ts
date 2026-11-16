@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { registerLibraryIpc } from './ipc/library.ipc'
 import { registerSystemIpc } from './ipc/system.ipc'
-import { isPathAllowed, scanFolder, setInitialScan } from './services/library.service'
+import { disposeLibrary, initLibrary, isPathAllowed } from './services/library.service'
 
 const WINDOW_BACKGROUND = '#0b0c0f'
 const TITLE_BAR_HEIGHT = 46
@@ -81,13 +81,7 @@ function createWindow(): void {
 
 /** 启动时把内置示例曲库扫描成「已绑定曲库」，让首次打开就有真实数据可浏览。 */
 async function prepareSampleLibrary(): Promise<void> {
-  const samplesDir = join(app.getAppPath(), 'samples')
-  try {
-    const result = await scanFolder(samplesDir, { isSample: true })
-    setInitialScan(result)
-  } catch {
-    setInitialScan(null)
-  }
+  await initLibrary(join(app.getAppPath(), 'samples'))
 }
 
 function toFileSystemPath(requestUrl: string): string {
@@ -158,5 +152,15 @@ if (!hasSingleInstanceLock) {
     if (process.platform !== 'darwin') {
       app.quit()
     }
+  })
+
+  let flushing = false
+  app.on('before-quit', (event) => {
+    if (flushing) return
+    flushing = true
+    event.preventDefault()
+    void disposeLibrary().finally(() => {
+      app.quit()
+    })
   })
 }

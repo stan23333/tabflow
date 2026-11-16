@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 0 已完成并提交，Phase 1 待开工 |
+| 当前阶段 | Phase 1 已完成，Phase 2 待开工 |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
@@ -58,7 +58,8 @@ electron/
   preload.ts              contextBridge 暴露 window.api（白名单方法）
   ipc/library.ipc.ts      绑定文件夹、扫描、读取文本
   ipc/system.ipc.ts       平台信息、在文件夹中显示、打开外链
-  services/library.service.ts  目录递归扫描、ChordPro 元数据解析、路径白名单
+  services/library.service.ts  目录扫描、chokidar 监听、改名重联、元数据 / 歌单
+  services/database.service.ts JSON 索引库（防抖 + 原子写 + .bak 备份）
 src/
   types/song.ts           共享数据模型（主进程与渲染层共用，只允许 type 导入）
   types/api.ts            window.api 的契约
@@ -93,10 +94,12 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 4. 数据与状态约定
 
-- `Song.id` 当前是 `sha1(规范化绝对路径).slice(0,16)`，保证同一文件重复扫描 id 稳定。
-  Phase 1 引入索引库后，id 仍按此规则生成，另存 `filePath`，避免升级后收藏/歌单丢失。
-- `favorite` 目前存在 `localStorage('tabflow.favorites.v1')`，**仅 Demo 行为**；
-  Phase 1 要合并进索引库，并做一次性迁移（localStorage → DB）。
+- `Song.id` 是 `sha1(规范化绝对路径).slice(0,16)`；改名时保留 id，只更新 `filePath`，歌单/收藏不会断。
+- 索引库：`app.getPath('userData')/data/library.json`，300ms 防抖 + `tmp → rename` + `.bak` 备份。
+- 收藏已入库；旧版 `localStorage('tabflow.favorites.v1')` 通过 `migrateFavorites` 一次性迁移，
+  `pendingFavorites` 兜底扫描期间尚未出现的文件。
+- 文件监听 300ms 合并事件；删除保留孤儿 30 天；改名按「大小 + 前 128KB 哈希」重联。
+- 缺失文件仍在索引库里（`missing`），UI 默认过滤，状态栏显示数量。
 - 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
 - 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
 
@@ -117,6 +120,10 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **svguitar**：UMD 自包含，无 svgdom 运行时依赖，但必须有 DOM，只能在 renderer 用。
 - **pdfjs-dist 6**：纯 ESM；worker 用 `import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'`。
 - **示例曲库路径**：`app.getAppPath()/samples`，打包时由 `electron-builder.yml` 的 `files` 带进去。
+- **索引库位置**：`app.getPath('userData')/data/library.json`；本地清空索引直接删这个文件（不要做 UI 清库入口）。
+- **chokidar 4**：主进程用命名导入 `import { watch } from 'chokidar'`，不要升到纯 ESM 的 v6。
+- **监听时序**：`awaitWriteFinish` 400ms + 300ms 批处理；改名识别靠「大小 + 前 128KB 哈希」，测试时等约 1s 再断言。
+- **性能观测**：扫描结束主进程会打印「曲库扫描完成 … 用时 Xms」，回归时看这一行。
 
 ---
 
@@ -171,6 +178,6 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 8. 下一步
 
-按 OpenChamber「项目知识 → 计划」里的 Phase 1 执行（对应待办已建）：
-chokidar 监听 + JSON 索引库 + 元数据抽屉 + 歌单拖拽排序。
-用户明确同意开始前不要动 Phase 1 之外的任何重构。
+按 OpenChamber「项目知识 → 计划」里的 Phase 2 执行：
+pdf.js 阅读器、单双页 / 缩放、自动滚屏、实时移调。
+用户明确同意开始前不要动 Phase 2 之外的任何重构。

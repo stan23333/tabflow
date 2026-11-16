@@ -1,25 +1,29 @@
 import { create } from 'zustand'
 import type { AppInfo } from '@/types/api'
-import type { LibraryFilter, LibraryScanResult, Song, SortKey, TypeFilter } from '@/types/song'
+import type {
+  LibraryFilter,
+  LibraryRoot,
+  LibrarySnapshot,
+  Playlist,
+  Song,
+  SongPatch,
+  SortKey,
+  TypeFilter
+} from '@/types/song'
 
 const FAVORITES_KEY = 'tabflow.favorites.v1'
 
-function readFavorites(): Set<string> {
+let bootstrapStarted = false
+let subscribed = false
+
+function readLegacyFavorites(): string[] {
   try {
     const raw = window.localStorage.getItem(FAVORITES_KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : []
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((item): item is string => typeof item === 'string'))
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is string => typeof item === 'string')
   } catch {
-    return new Set()
-  }
-}
-
-function writeFavorites(ids: Set<string>): void {
-  try {
-    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify([...ids]))
-  } catch {
-    // 本地存不下收藏时忽略，不影响主流程。
+    return []
   }
 }
 
@@ -28,14 +32,22 @@ function toMessage(error: unknown): string {
   return typeof error === 'string' ? error : '发生未知错误'
 }
 
+export interface SetlistTarget {
+  mode: 'manage' | 'add'
+  songId?: string
+}
+
 interface LibraryState {
   songs: Song[]
+  roots: LibraryRoot[]
+  playlists: Playlist[]
   folder: string | null
   isSample: boolean
   scannedAt: number | null
   selectedId: string | null
   query: string
   filter: LibraryFilter
+  activePlaylistId: string | null
   typeFilter: TypeFilter
   sort: SortKey
   scanning: boolean
@@ -45,7 +57,10 @@ interface LibraryState {
   previewText: string | null
   previewLoading: boolean
   previewError: string | null
+  metadataSongId: string | null
+  setlist: SetlistTarget | null
   bootstrap: () => Promise<void>
+  applySnapshot: (snapshot: LibrarySnapshot) => void
   bindFolder: () => Promise<void>
   refresh: () => Promise<void>
   select: (songId: string) => void
@@ -53,14 +68,35 @@ interface LibraryState {
   setFilter: (filter: LibraryFilter) => void
   setTypeFilter: (typeFilter: TypeFilter) => void
   setSort: (sort: SortKey) => void
-  toggleFavorite: (songId: string) => void
+  toggleFavorite: (songId: string) => Promise<void>
+  updateSong: (songId: string, patch: SongPatch) => Promise<boolean>
+  openPlaylist: (playlistId: string) => void
+  createPlaylist: (name: string) => Promise<Playlist | null>
+  renamePlaylist: (playlistId: string, name: string) => Promise<boolean>
+  deletePlaylist: (playlistId: string) => Promise<boolean>
+  addSongToPlaylist: (playlistId: string, songId: string) => Promise<void>
+  removeSongFromPlaylist: (playlistId: string, songId: string) => Promise<void>
+  reorderPlaylist: (playlistId: string, songIds: string[]) => Promise<void>
+  openMetadata: (songId: string) => void
+  closeMetadata: () => void
+  openSetlist: (target: SetlistTarget) => void
+  closeSetlist: () => void
   clearError: () => void
+}
+
+function pickFolder(roots: LibraryRoot[]): string | null {
+  const userRoot = [...roots].reverse().find((root) => !root.isSample)
+  return userRoot?.path ?? roots.find((root) => root.isSample)?.path ?? null
+}
+
+function replacePlaylist(playlists: Playlist[], next: Playlist): Playlist[] {
+  return playlists.map((playlist) => (playlist.id === next.id ? next : playlist))
 }
 
 export const useLibraryStore = create<LibraryState>()((set, get) => {
   const loadPreview = async (songId: string): Promise<void> => {
     const song = get().songs.find((item) => item.id === songId)
-    if (!song || song.sourceType !== 'chordpro') {
+    if (!song || song.sourceType !== 'chordpro' || song.missing) {
       set({ previewText: null, previewError: null, previewLoading: false })
       return
     }
@@ -76,38 +112,47 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     }
   }
 
-  const applyScan = (result: LibraryScanResult): void => {
-    const favorites = readFavorites()
-    const songs = result.songs.map((song) => ({ ...song, favorite: favorites.has(song.id) }))
+  const applySnapshot = (snapshot: LibrarySnapshot): void => {
+    const visibleSongs = snapshot.songs.filter((song) => !song.missing)
     const currentSelectedId = get().selectedId
-    const selectedId = songs.some((song) => song.id === currentSelectedId)
-      ? currentSelectedId
-      : (songs[0]?.id ?? null)
+    const stillSelected = visibleSongs.some((song) => song.id === currentSelectedId)
+    const selectedId = stillSelected ? currentSelectedId : (visibleSongs[0]?.id ?? null)
+    const selectedChanged = selectedId !== currentSelectedId
 
-    set({
-      songs,
-      folder: result.folder,
-      isSample: result.isSample,
-      scannedAt: result.scannedAt,
+    set((state) => ({
+      songs: snapshot.songs,
+      roots: snapshot.roots,
+      playlists: snapshot.playlists,
+      folder: pickFolder(snapshot.roots),
+      isSample: !snapshot.roots.some((root) => !root.isSample),
+      scannedAt: snapshot.lastScanAt || null,
+      scanning: snapshot.scanning,
       selectedId,
-      previewText: null,
-      previewError: null,
-      previewLoading: false
-    })
+      metadataSongId:
+        state.metadataSongId && snapshot.songs.some((song) => song.id === state.metadataSongId)
+          ? state.metadataSongId
+          : null,
+      ...(selectedChanged
+        ? { previewText: null, previewError: null, previewLoading: false }
+        : {})
+    }))
 
-    if (selectedId) {
+    if (selectedChanged && selectedId) {
       void loadPreview(selectedId)
     }
   }
 
   return {
     songs: [],
+    roots: [],
+    playlists: [],
     folder: null,
     isSample: false,
     scannedAt: null,
     selectedId: null,
     query: '',
     filter: 'all',
+    activePlaylistId: null,
     typeFilter: 'all',
     sort: 'title',
     scanning: false,
@@ -117,16 +162,29 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     previewText: null,
     previewLoading: false,
     previewError: null,
+    metadataSongId: null,
+    setlist: null,
 
     bootstrap: async () => {
+      if (bootstrapStarted) return
+      bootstrapStarted = true
+
+      if (!subscribed) {
+        subscribed = true
+        window.api.library.onChanged((snapshot) => get().applySnapshot(snapshot))
+      }
+
       try {
         const [appInfo, initial] = await Promise.all([
           window.api.system.info(),
           window.api.library.initial()
         ])
         set({ appInfo })
-        if (initial) {
-          applyScan(initial)
+        get().applySnapshot(initial)
+
+        if (initial.favoritesMigrationPending) {
+          const legacy = readLegacyFavorites()
+          await window.api.library.migrateFavorites(legacy)
         }
       } catch (error) {
         set({ error: toMessage(error) })
@@ -135,12 +193,14 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
       }
     },
 
+    applySnapshot,
+
     bindFolder: async () => {
       if (get().scanning) return
       set({ scanning: true, error: null })
       try {
-        const result = await window.api.library.pickFolder()
-        if (result) applyScan(result)
+        const snapshot = await window.api.library.pickFolder()
+        if (snapshot) get().applySnapshot(snapshot)
       } catch (error) {
         set({ error: toMessage(error) })
       } finally {
@@ -149,12 +209,11 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     },
 
     refresh: async () => {
-      const folder = get().folder
-      if (!folder || get().scanning) return
+      if (get().scanning) return
       set({ scanning: true, error: null })
       try {
-        const result = await window.api.library.scan(folder)
-        applyScan(result)
+        const snapshot = await window.api.library.refresh()
+        get().applySnapshot(snapshot)
       } catch (error) {
         set({ error: toMessage(error) })
       } finally {
@@ -164,30 +223,142 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
 
     select: (songId) => {
       if (get().selectedId === songId) return
+      const song = get().songs.find((item) => item.id === songId)
+      if (!song || song.missing) return
+
       set({ selectedId: songId })
+      void window.api.library.recordOpen(songId).catch(() => undefined)
       void loadPreview(songId)
     },
 
     setQuery: (query) => set({ query }),
-    setFilter: (filter) => set({ filter }),
+    setFilter: (filter) => set({ filter, activePlaylistId: null }),
     setTypeFilter: (typeFilter) => set({ typeFilter }),
     setSort: (sort) => set({ sort }),
 
-    toggleFavorite: (songId) => {
-      const favorites = readFavorites()
-      if (favorites.has(songId)) {
-        favorites.delete(songId)
-      } else {
-        favorites.add(songId)
-      }
-      writeFavorites(favorites)
+    toggleFavorite: async (songId) => {
+      const song = get().songs.find((item) => item.id === songId)
+      if (!song) return
+
+      const nextFavorite = !song.favorite
       set((state) => ({
-        songs: state.songs.map((song) =>
-          song.id === songId ? { ...song, favorite: favorites.has(songId) } : song
+        songs: state.songs.map((item) =>
+          item.id === songId ? { ...item, favorite: nextFavorite } : item
         )
       }))
+
+      try {
+        const updated = await window.api.library.toggleFavorite(songId, nextFavorite)
+        set((state) => ({
+          songs: state.songs.map((item) => (item.id === songId ? updated : item))
+        }))
+      } catch (error) {
+        set((state) => ({
+          songs: state.songs.map((item) => (item.id === songId ? song : item)),
+          error: toMessage(error)
+        }))
+      }
     },
 
+    updateSong: async (songId, patch) => {
+      try {
+        const updated = await window.api.library.updateSong(songId, patch)
+        set((state) => ({
+          songs: state.songs.map((item) => (item.id === songId ? updated : item))
+        }))
+        return true
+      } catch (error) {
+        set({ error: toMessage(error) })
+        return false
+      }
+    },
+
+    openPlaylist: (playlistId) => {
+      if (!get().playlists.some((playlist) => playlist.id === playlistId)) return
+      set({ filter: 'playlist', activePlaylistId: playlistId })
+    },
+
+    createPlaylist: async (name) => {
+      try {
+        const playlist = await window.api.playlists.create(name)
+        set((state) => ({ playlists: [...state.playlists, playlist] }))
+        return playlist
+      } catch (error) {
+        set({ error: toMessage(error) })
+        return null
+      }
+    },
+
+    renamePlaylist: async (playlistId, name) => {
+      try {
+        const playlist = await window.api.playlists.rename(playlistId, name)
+        set((state) => ({ playlists: replacePlaylist(state.playlists, playlist) }))
+        return true
+      } catch (error) {
+        set({ error: toMessage(error) })
+        return false
+      }
+    },
+
+    deletePlaylist: async (playlistId) => {
+      try {
+        await window.api.playlists.remove(playlistId)
+        set((state) => ({
+          playlists: state.playlists.filter((playlist) => playlist.id !== playlistId),
+          ...(state.activePlaylistId === playlistId
+            ? { activePlaylistId: null, filter: 'all' as LibraryFilter }
+            : {})
+        }))
+        return true
+      } catch (error) {
+        set({ error: toMessage(error) })
+        return false
+      }
+    },
+
+    addSongToPlaylist: async (playlistId, songId) => {
+      try {
+        const playlist = await window.api.playlists.addSong(playlistId, songId)
+        set((state) => ({ playlists: replacePlaylist(state.playlists, playlist) }))
+      } catch (error) {
+        set({ error: toMessage(error) })
+      }
+    },
+
+    removeSongFromPlaylist: async (playlistId, songId) => {
+      try {
+        const playlist = await window.api.playlists.removeSong(playlistId, songId)
+        set((state) => ({ playlists: replacePlaylist(state.playlists, playlist) }))
+      } catch (error) {
+        set({ error: toMessage(error) })
+      }
+    },
+
+    reorderPlaylist: async (playlistId, songIds) => {
+      const previous = get().playlists.find((playlist) => playlist.id === playlistId)
+      if (!previous) return
+
+      set((state) => ({
+        playlists: state.playlists.map((playlist) =>
+          playlist.id === playlistId ? { ...playlist, songIds } : playlist
+        )
+      }))
+
+      try {
+        const playlist = await window.api.playlists.reorder(playlistId, songIds)
+        set((state) => ({ playlists: replacePlaylist(state.playlists, playlist) }))
+      } catch (error) {
+        set((state) => ({
+          playlists: replacePlaylist(state.playlists, previous),
+          error: toMessage(error)
+        }))
+      }
+    },
+
+    openMetadata: (songId) => set({ metadataSongId: songId }),
+    closeMetadata: () => set({ metadataSongId: null }),
+    openSetlist: (target) => set({ setlist: target }),
+    closeSetlist: () => set({ setlist: null }),
     clearError: () => set({ error: null })
   }
 })
