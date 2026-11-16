@@ -1,0 +1,267 @@
+import type { JSX, ReactNode } from 'react'
+import {
+  ArrowUpRight,
+  FileImage,
+  FileText,
+  FolderOpen,
+  Layers,
+  ListMusic,
+  Loader2,
+  Music2,
+  Sparkles,
+  TriangleAlert
+} from 'lucide-react'
+import { ChordProPreview } from '@/components/viewer/ChordProPreview'
+import { cn } from '@/lib/cn'
+import { formatBytes, formatDate, typeLabel } from '@/lib/format'
+import { useLibraryStore } from '@/store/useLibraryStore'
+import type { Song } from '@/types/song'
+
+function Meta({ label, value, mono }: { label: string; value: string; mono?: boolean }): JSX.Element {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[9.5px] uppercase tracking-[0.12em] text-fg-mute">{label}</span>
+      <span className={cn('text-[12px] text-fg-dim', mono && 'font-mono')}>{value}</span>
+    </div>
+  )
+}
+
+function FeatureCard({
+  icon,
+  title,
+  description,
+  phase
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  phase: string
+}): JSX.Element {
+  return (
+    <div className="rounded-xl border border-line bg-panel/70 p-3.5 transition-colors hover:border-line-strong">
+      <div className="flex items-center gap-2 text-fg-dim">
+        <span className="grid h-7 w-7 place-items-center rounded-lg border border-line bg-panel-2 text-accent">
+          {icon}
+        </span>
+        <span className="text-[12px] font-medium text-fg">{title}</span>
+        <span className="ml-auto rounded border border-line px-1.5 py-px text-[9px] text-fg-mute">{phase}</span>
+      </div>
+      <p className="mt-2 text-[10.5px] leading-relaxed text-fg-mute">{description}</p>
+    </div>
+  )
+}
+
+function WelcomePane(): JSX.Element {
+  const bindFolder = useLibraryStore((state) => state.bindFolder)
+  const scanning = useLibraryStore((state) => state.scanning)
+  const songs = useLibraryStore((state) => state.songs)
+
+  return (
+    <div className="workspace-glow h-full overflow-y-auto">
+      <div className="mx-auto w-full max-w-[720px] px-10 py-11">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
+          <Sparkles size={10} />
+          Phase 0 · 可运行骨架
+        </span>
+
+        <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
+          把吉他谱放回硬盘，
+          <br />
+          把排版交还给 TabFlow。
+        </h1>
+
+        <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
+          本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与自动滚屏。
+          当前 demo 已完成安全文件通道、真实目录扫描与 ChordPro 阅读预览。
+        </p>
+
+        <div className="mt-6 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void bindFolder()}
+            disabled={scanning}
+            className="flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-[#231910] transition-colors hover:bg-accent-strong disabled:opacity-60"
+          >
+            {scanning ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
+            {scanning ? '正在扫描…' : '绑定我的曲谱文件夹'}
+          </button>
+          <span className="text-[10.5px] text-fg-mute">
+            {songs.length > 0 ? `当前曲库已有 ${songs.length} 首曲谱` : '也可以直接浏览左侧示例曲库'}
+          </span>
+        </div>
+
+        <div className="mt-9 grid grid-cols-2 gap-2.5">
+          <FeatureCard
+            icon={<Music2 size={13} />}
+            title="ChordPro 工坊"
+            description="分屏编辑器 + 实时排版预览，移调与 Capo 联动，一键导出 A4 PDF。"
+            phase="Phase 3"
+          />
+          <FeatureCard
+            icon={<FileText size={13} />}
+            title="PDF 阅读器"
+            description="pdf.js 渲染、单双页切换、50–400% 缩放与平滑自动滚屏。"
+            phase="Phase 2"
+          />
+          <FeatureCard
+            icon={<FileImage size={13} />}
+            title="图片拼谱"
+            description="拖拽排序、旋转校正，多张谱图无损合成为可入库的 PDF。"
+            phase="Phase 4"
+          />
+          <FeatureCard
+            icon={<ListMusic size={13} />}
+            title="歌单与练习"
+            description="歌单拖拽排序、收藏、最近练习记录与曲库增量监听。"
+            phase="Phase 1"
+          />
+        </div>
+
+        <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel/60 p-3.5">
+          <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
+          <p className="text-[10.5px] leading-relaxed text-fg-mute">
+            已实现：Electron 主进程 + preload 安全桥、<code className="font-mono text-fg-dim">local-file://</code>{' '}
+            白名单协议、目录递归扫描、ChordPro 元数据解析、搜索 / 类型筛选 / 收藏与阅读预览。
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ContentPlaceholder({ song }: { song: Song }): JSX.Element {
+  const isPdf = song.sourceType === 'pdf'
+
+  return (
+    <div className="flex h-full items-center justify-center px-8">
+      <div className="w-full max-w-[440px] rounded-xl border border-line bg-panel/70 p-6 text-center">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-line bg-panel-2 text-fg-mute">
+          {isPdf ? <FileText size={20} /> : <FileImage size={20} />}
+        </div>
+        <p className="mt-3 text-[13px] font-medium text-fg">
+          {isPdf ? 'PDF 阅读器将在 Phase 2 接入' : '图片谱阅览将在 Phase 4 接入'}
+        </p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-fg-mute">
+          当前 demo 已完成文件索引与安全读取通道。下一步会用 pdf.js 渲染页面，并支持双页、缩放与自动滚屏。
+        </p>
+        <p className="mt-3 truncate font-mono text-[10px] text-fg-mute" title={song.filePath}>
+          {song.fileName}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function SongDetail({ song }: { song: Song }): JSX.Element {
+  const previewText = useLibraryStore((state) => state.previewText)
+  const previewLoading = useLibraryStore((state) => state.previewLoading)
+  const previewError = useLibraryStore((state) => state.previewError)
+
+  const reveal = (): void => {
+    void window.api.system.reveal(song.filePath)
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="shrink-0 border-b border-line px-7 pb-4 pt-5">
+        <div className="flex items-start gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[10.5px] text-fg-mute">
+              <span className="rounded border border-line bg-panel-2 px-1.5 py-px text-fg-dim">
+                {typeLabel(song.sourceType)}
+              </span>
+              {song.isSample && <span className="text-accent/80">示例曲库</span>}
+              <span className="truncate font-mono" title={song.fileName}>
+                {song.fileName}
+              </span>
+            </div>
+            <h1 className="mt-1.5 truncate text-[22px] font-semibold tracking-[-0.01em] text-fg">{song.title}</h1>
+            <p className="mt-1 text-[12px] text-fg-dim">{song.artist}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={reveal}
+            className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
+          >
+            <FolderOpen size={12} />
+            在文件夹中显示
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
+          <Meta label="原调" value={song.key || '—'} mono />
+          <Meta label="Capo" value={song.capo > 0 ? String(song.capo) : '—'} />
+          <Meta label="BPM" value={song.bpm ? String(song.bpm) : '—'} />
+          <Meta label="大小" value={formatBytes(song.fileSize)} />
+          <Meta label="更新" value={formatDate(song.updatedAt)} />
+          {song.tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1">
+              {song.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-line bg-panel-2 px-1.5 py-px text-[10px] text-fg-dim"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {song.sourceType === 'chordpro' ? (
+          <div className="mx-auto w-full max-w-[780px] px-7 py-6">
+            <div className="mb-2.5 flex items-center justify-between text-[10px] text-fg-mute">
+              <span className="flex items-center gap-1.5">
+                <Sparkles size={10} className="text-accent/70" />
+                ChordPro 阅读预览
+              </span>
+              <span className="flex items-center gap-1">
+                实时移调与指法图将在 Phase 3 接入
+                <ArrowUpRight size={10} />
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-line bg-[#0a0c10] px-7 py-6 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]">
+              {previewLoading && (
+                <div className="flex items-center gap-2 py-8 text-[11px] text-fg-mute">
+                  <Loader2 size={13} className="animate-spin" />
+                  正在读取曲谱…
+                </div>
+              )}
+
+              {!previewLoading && previewError && (
+                <div className="flex items-start gap-2 py-6 text-[11px] leading-relaxed text-danger">
+                  <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+                  {previewError}
+                </div>
+              )}
+
+              {!previewLoading && !previewError && previewText !== null && (
+                <ChordProPreview source={previewText} />
+              )}
+
+              {!previewLoading && !previewError && previewText === null && (
+                <p className="py-6 text-[11px] text-fg-mute">没有可预览的内容。</p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <ContentPlaceholder song={song} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function WorkspacePane(): JSX.Element {
+  const songs = useLibraryStore((state) => state.songs)
+  const selectedId = useLibraryStore((state) => state.selectedId)
+
+  const song = songs.find((item) => item.id === selectedId)
+  if (!song) return <WelcomePane />
+
+  return <SongDetail key={song.id} song={song} />
+}

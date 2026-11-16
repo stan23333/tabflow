@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #08090b;
+  --color-panel: #0c0e12;
+  --color-panel-2: #11141a;
+  --color-panel-3: #171b22;
+  --color-line: #1d212a;
+  --color-line-strong: #2b313c;
+  --color-fg: #e9ebf0;
+  --color-fg-dim: #a6adba;
+  --color-fg-mute: #6f7788;
+  --color-accent: #e3ac70;
+  --color-accent-strong: #f3c288;
+  --color-accent-soft: #2b2117;
+  --color-ok: #7dc6a5;
+  --color-danger: #e08787;
+  --color-info: #82aee6;
+  --color-violet: #b494e8;
+  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #262c37;
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #39414f;
+    background-clip: content-box;
+  }
+}
+
+@layer utilities {
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  .workspace-glow {
+    background-image:
+      radial-gradient(60% 45% at 50% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 70%),
+      radial-gradient(45% 35% at 92% 100%, color-mix(in srgb, var(--color-info) 5%, transparent), transparent 72%);
+  }
+
+  .truncate-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

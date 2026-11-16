@@ -1,0 +1,44 @@
+import type { JSX } from 'react'
+import { TriangleAlert, X } from 'lucide-react'
+import { SongListPanel } from '@/components/library/SongListPanel'
+import { Sidebar } from '@/components/layout/Sidebar'
+import { StatusBar } from '@/components/layout/StatusBar'
+import { TitleBar } from '@/components/layout/TitleBar'
+import { WorkspacePane } from '@/components/viewer/WorkspacePane'
+import { useLibraryStore } from '@/store/useLibraryStore'
+
+export function AppShell(): JSX.Element {
+  const error = useLibraryStore((state) => state.error)
+  const clearError = useLibraryStore((state) => state.clearError)
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-ink text-fg">
+      <TitleBar />
+
+      {error && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-danger/25 bg-danger/10 px-4 py-1.5 text-[11px] text-danger">
+          <TriangleAlert size={12} className="shrink-0" />
+          <span className="truncate">{error}</span>
+          <button
+            type="button"
+            onClick={clearError}
+            aria-label="关闭错误提示"
+            className="ml-auto rounded p-0.5 text-danger/80 hover:bg-danger/15 hover:text-danger"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <SongListPanel />
+        <main className="relative min-w-0 flex-1 bg-ink">
+          <WorkspacePane />
+        </main>
+      </div>
+
+      <StatusBar />
+    </div>
+  )
+}
