@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 4 已完成，Phase 5 待开工 |
+| 当前阶段 | Phase 5 已完成，Phase 6 待开工 |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
@@ -60,6 +60,7 @@ electron/
   ipc/system.ipc.ts       平台信息、在文件夹中显示、打开外链
   services/library.service.ts  目录扫描、chokidar 监听、改名重联、元数据 / 歌单
   services/database.service.ts JSON 索引库（防抖 + 原子写 + .bak 备份）
+  services/practice.service.ts SQLite 练习记录、心跳、统计
 src/
   types/song.ts           共享数据模型（主进程与渲染层共用，只允许 type 导入）
   types/api.ts            window.api 的契约
@@ -69,6 +70,7 @@ src/
   lib/chord-diagrams.ts   chords-db 查询、和弦名归一化、svguitar 渲染
   lib/image-utils.ts      canvas 旋转 / JPEG-PNG 编码
   store/useImg2PdfStore.ts  图片拼谱列表、标题、页面规格
+  store/usePracticeStore.ts 练习计时、统计
   store/useLibraryStore.ts  曲库状态、扫描结果、收藏、预览
   lib/                    纯函数：筛选、格式化、cn
   components/layout/      TitleBar / Sidebar / AppShell / StatusBar
@@ -76,6 +78,7 @@ src/
   components/viewer/      PdfViewer / AutoScroller / ChordProReader / 工作区
   components/chordpro/    ChordProStudio / SyntaxToolbar / ChordDiagramBar / PrintTemplate
   components/img2pdf/     ImageToPdfStudio / SortableImageCard / ExportPdfModal
+  components/practice/    PracticeHeatmap（日/周/月/年 + 记录弹窗）
 samples/                  内置示例曲库（随应用打包）
 docs/                     进度快照（PLAN.md）、迁移指南、会话记录
 scripts/                  项目知识快照导出/导入、会话导出
@@ -113,6 +116,9 @@ scripts/                  项目知识快照导出/导入、会话导出
   目标在曲库内时由 watcher 自动入库。
 - 图片拼谱：导入的图片路径加入会话级 allowlist（`local-file://` 可读）；
   旋转/编码在渲染层完成，主进程只接收页面字节并用 pdf-lib 合成。
+- 练习记录：SQLite `userData/data/practice.db`，表 `practice_segment`
+  （day / started_at / ended_at / duration_sec）；30s 心跳 + 退出前 flush，
+  跨午夜按本地日期拆段。
 - 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
 - 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
 
@@ -145,6 +151,9 @@ scripts/                  项目知识快照导出/导入、会话导出
   CSP 的 `img-src` 必须包含 `blob:`，否则卡片缩略图空白。
 - **pdf-lib 页面**：图片先在前端旋转成最终像素尺寸，主进程只做缩放/居中；
   `original` 规格按 96 DPI 换算 pt。
+- **node:sqlite**：Electron 45 自带 Node 24.22，可直接 `import { DatabaseSync } from 'node:sqlite'`；
+  不需要 native rebuild。日期统计按**本地时区**存 `YYYY-MM-DD`，不要用 UTC。
+- **练习库**：`practice.db` 独立于 `library.json`；删除它只清练习记录，不动曲库。
 - **示例曲库路径**：`app.getAppPath()/samples`，打包时由 `electron-builder.yml` 的 `files` 带进去。
 - **索引库位置**：`app.getPath('userData')/data/library.json`；本地清空索引直接删这个文件（不要做 UI 清库入口）。
 - **chokidar 4**：主进程用命名导入 `import { watch } from 'chokidar'`，不要升到纯 ESM 的 v6。
@@ -204,6 +213,6 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 8. 下一步
 
-按 OpenChamber「项目知识 → 计划」里的 Phase 5 执行：
-练习时长记录、SQLite 存储与 GitHub 风格热力图（日/周/月/年）。
-用户明确同意开始前不要动 Phase 5 之外的任何重构。
+按 OpenChamber「项目知识 → 计划」里的 Phase 6 执行：
+应用图标、Windows NSIS / macOS dmg 配置、错误边界与性能打磨。
+用户明确同意开始前不要动 Phase 6 之外的任何重构。

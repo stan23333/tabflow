@@ -10,13 +10,17 @@ import {
   Music2,
   PenLine,
   Pencil,
-  Sparkles
+  Play,
+  Sparkles,
+  Square
 } from 'lucide-react'
 import { ChordProReader } from '@/components/viewer/ChordProReader'
 import { PdfViewer } from '@/components/viewer/PdfViewer'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatDate, typeLabel } from '@/lib/format'
+import { formatClock } from '@/lib/practice-format'
 import { useLibraryStore } from '@/store/useLibraryStore'
+import { usePracticeStore } from '@/store/usePracticeStore'
 import type { Song } from '@/types/song'
 
 function Meta({ label, value, mono }: { label: string; value: string; mono?: boolean }): JSX.Element {
@@ -63,7 +67,7 @@ function WelcomePane(): JSX.Element {
       <div className="mx-auto w-full max-w-[720px] px-10 py-11">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
           <Sparkles size={10} />
-          Phase 4 · 拼谱
+          Phase 5 · 练习
         </span>
 
         <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
@@ -73,8 +77,8 @@ function WelcomePane(): JSX.Element {
         </h1>
 
         <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
-          本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与自动滚屏。
-          当前已完成索引、阅读器、ChordPro 工坊与图片拼谱。
+          本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与练习统计。
+          当前已完成索引、阅读器、工坊、拼谱与练习热力图。
         </p>
 
         <div className="mt-6 flex items-center gap-2">
@@ -114,7 +118,7 @@ function WelcomePane(): JSX.Element {
           <FeatureCard
             icon={<ListMusic size={13} />}
             title="歌单与练习"
-            description="歌单拖拽排序、收藏、最近练习记录与曲库增量监听。"
+            description="歌单拖拽、最近练习、计时与 GitHub 风格热力图。"
             phase="已完成"
           />
         </div>
@@ -122,8 +126,8 @@ function WelcomePane(): JSX.Element {
         <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel/60 p-3.5">
           <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
           <p className="text-[10.5px] leading-relaxed text-fg-mute">
-            已实现：常驻索引与文件监听、元数据 / 歌单 / 最近练习、PDF 阅读器、ChordPro 工坊与 A4 导出、
-            图片拖拽排序 / 旋转 / 合成 PDF。
+            已实现：常驻索引与文件监听、元数据 / 歌单、PDF 阅读器、ChordPro 工坊与 A4 导出、
+            图片拼谱、练习计时与日 / 周 / 月 / 年热力图。
           </p>
         </div>
       </div>
@@ -161,6 +165,16 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
   const openMetadata = useLibraryStore((state) => state.openMetadata)
   const openSetlist = useLibraryStore((state) => state.openSetlist)
   const openStudio = useLibraryStore((state) => state.openStudio)
+  const activePractice = usePracticeStore((state) => state.active)
+  const practiceNow = usePracticeStore((state) => state.now)
+  const startPractice = usePracticeStore((state) => state.start)
+  const stopPractice = usePracticeStore((state) => state.stop)
+
+  const practiceActive = activePractice?.songId === song.id
+  const practiceSeconds =
+    practiceActive && activePractice
+      ? Math.max(0, Math.floor((practiceNow - activePractice.startedAt) / 1000))
+      : 0
 
   const reveal = (): void => {
     void window.api.system.reveal(song.filePath)
@@ -188,6 +202,24 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => (practiceActive ? void stopPractice() : void startPractice(song.id))}
+              title={
+                !practiceActive && activePractice
+                  ? `开始练习（会结束《${activePractice.songTitle}》）`
+                  : undefined
+              }
+              className={cn(
+                'flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors',
+                practiceActive
+                  ? 'border-accent/40 bg-accent/15 text-accent'
+                  : 'border-line bg-panel-2 text-fg-dim hover:border-accent/30 hover:text-accent'
+              )}
+            >
+              {practiceActive ? <Square size={11} fill="currentColor" /> : <Play size={11} />}
+              {practiceActive ? `结束 ${formatClock(practiceSeconds)}` : '开始练习'}
+            </button>
             <button
               type="button"
               onClick={() => openSetlist({ mode: 'add', songId: song.id })}

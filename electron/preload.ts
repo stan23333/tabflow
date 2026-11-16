@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import type { Img2PdfExportInput, PdfExportInput, TabflowApi } from '../src/types/api'
+import type { PracticeStats } from '../src/types/practice'
 import type { LibrarySnapshot, ReadingPosition } from '../src/types/song'
 
 const api: TabflowApi = {
@@ -47,6 +48,20 @@ const api: TabflowApi = {
     pickImages: () => ipcRenderer.invoke('img2pdf:pickImages'),
     addImages: (paths: string[]) => ipcRenderer.invoke('img2pdf:addImages', paths),
     exportPdf: (input: Img2PdfExportInput) => ipcRenderer.invoke('img2pdf:exportPdf', input)
+  },
+  practice: {
+    active: () => ipcRenderer.invoke('practice:active'),
+    start: (songId: string) => ipcRenderer.invoke('practice:start', songId),
+    stop: () => ipcRenderer.invoke('practice:stop'),
+    stats: () => ipcRenderer.invoke('practice:stats'),
+    day: (date: string) => ipcRenderer.invoke('practice:day', date),
+    onChanged: (callback: (stats: PracticeStats) => void) => {
+      const listener = (_event: IpcRendererEvent, stats: PracticeStats): void => callback(stats)
+      ipcRenderer.on('practice:changed', listener)
+      return () => {
+        ipcRenderer.removeListener('practice:changed', listener)
+      }
+    }
   },
   system: {
     info: () => ipcRenderer.invoke('system:info'),

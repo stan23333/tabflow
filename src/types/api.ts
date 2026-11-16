@@ -1,4 +1,5 @@
 import type { LibrarySnapshot, Playlist, ReadingPosition, Song, SongPatch } from './song'
+import type { ActivePractice, PracticeDayDetail, PracticeStats } from './practice'
 
 export interface AppInfo {
   platform: string
@@ -87,6 +88,15 @@ export interface Img2PdfApi {
   ) => Promise<{ saved: boolean; filePath?: string; indexed?: boolean }>
 }
 
+export interface PracticeApi {
+  active: () => Promise<ActivePractice | null>
+  start: (songId: string) => Promise<ActivePractice>
+  stop: () => Promise<PracticeStats>
+  stats: () => Promise<PracticeStats>
+  day: (date: string) => Promise<PracticeDayDetail>
+  onChanged: (callback: (stats: PracticeStats) => void) => () => void
+}
+
 export interface PlaylistApi {
   create: (name: string) => Promise<Playlist>
   rename: (playlistId: string, name: string) => Promise<Playlist>
@@ -111,5 +121,6 @@ export interface TabflowApi {
   playlists: PlaylistApi
   pdf: PdfApi
   img2pdf: Img2PdfApi
+  practice: PracticeApi
   system: SystemApi
 }

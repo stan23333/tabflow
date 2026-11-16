@@ -6,8 +6,10 @@ import { pathToFileURL } from 'node:url'
 import { registerLibraryIpc } from './ipc/library.ipc'
 import { registerImg2PdfIpc } from './ipc/img2pdf.ipc'
 import { registerPdfIpc } from './ipc/pdf.ipc'
+import { registerPracticeIpc } from './ipc/practice.ipc'
 import { registerSystemIpc } from './ipc/system.ipc'
 import { disposeLibrary, initLibrary, isPathAllowed } from './services/library.service'
+import { disposePracticeService, initPracticeService } from './services/practice.service'
 import { isImportPathAllowed } from './services/import-allowlist'
 
 const WINDOW_BACKGROUND = '#0b0c0f'
@@ -191,8 +193,10 @@ async function bootstrap(): Promise<void> {
   registerLibraryIpc()
   registerPdfIpc()
   registerImg2PdfIpc()
+  registerPracticeIpc()
   registerSystemIpc()
   await prepareSampleLibrary()
+  await initPracticeService()
   createWindow()
 }
 
@@ -229,7 +233,7 @@ if (!hasSingleInstanceLock) {
     if (flushing) return
     flushing = true
     event.preventDefault()
-    void disposeLibrary().finally(() => {
+    void Promise.allSettled([disposeLibrary(), disposePracticeService()]).finally(() => {
       app.quit()
     })
   })

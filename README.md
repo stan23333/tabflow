@@ -24,7 +24,7 @@ npm run build:win    # Windows NSIS 安装包（release/）
 npm run build:mac    # 仅建议在 macOS 上执行
 ```
 
-## 已实现（Phase 4）
+## 已实现（Phase 5）
 
 - Electron 45 + electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4
 - 主进程 / preload / 渲染进程三端分离，`contextIsolation` + `sandbox` 开启
@@ -46,6 +46,8 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - 保存回源文件（保留 CRLF/BOM）与另存为
 - 图片拼谱：多选 / 拖拽导入、旋转、拖拽排序、大图预览
 - PDF 合成：A4 留边 / A4 满版 / 原图尺寸，JPEG / PNG 质量，导出自动入库
+- 练习计时：开始 / 结束、状态栏实时计时、30s 心跳与退出补写
+- 练习热力图：日 / 周 / 月 / 年视图，周一起始，5 档颜色、当日明细与连续天数
 - 搜索（⌘/Ctrl + K）、类型筛选、排序、↑↓ 键盘切换、缺失文件提示
 - ChordPro 阅读预览（和弦行内高亮、段落注释）
 - macOS `hiddenInset` 与 Windows `titleBarOverlay` 自适应顶栏
@@ -53,12 +55,11 @@ npm run build:mac    # 仅建议在 macOS 上执行
 
 ## 尚未接入
 
-- Phase 5：练习时长统计与 GitHub 风格热力图（SQLite）
 - Phase 6：打包图标、错误边界、性能打磨
 
 ## 进度与迁移
 
-- Phase 0–Phase 4 已完成；Phase 5（练习热力图）待开工。
+- Phase 0–Phase 5 已完成；Phase 6（打包与打磨）待开工。
 - 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
   仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
   阶段结束时执行 `npm.cmd run state:export` 刷新。
@@ -73,6 +74,7 @@ electron/              主进程、preload、IPC、扫描服务
 src/                   渲染层（React + zustand）
 src/components/chordpro/  ChordPro 工坊、指法图、A4 打印模板
 src/components/img2pdf/   图片拼谱、排序卡片、导出弹窗
+src/components/practice/  练习热力图与当日记录
 samples/               内置示例曲谱（随应用打包）
 docs/PLAN.md           进度快照（由项目知识面板导出）
 docs/MIGRATION.md      换机器 / 交接步骤

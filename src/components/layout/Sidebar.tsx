@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Star
 } from 'lucide-react'
+import { PracticeHeatmap } from '@/components/practice/PracticeHeatmap'
 import { cn } from '@/lib/cn'
 import { useLibraryStore } from '@/store/useLibraryStore'
 import type { LibraryFilter } from '@/types/song'
@@ -179,6 +180,8 @@ export function Sidebar(): JSX.Element {
             })}
           </div>
         )}
+
+        <PracticeHeatmap />
       </div>
 
       <div className="space-y-2 border-t border-line p-3">
