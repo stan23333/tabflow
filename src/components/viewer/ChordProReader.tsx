@@ -3,7 +3,7 @@ import type { JSX } from 'react'
 import { ChordProFormatter, ChordProParser, Key } from 'chordsheetjs'
 import { Loader2, Minus, Plus, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
 import { ChordProPaper } from '@/components/viewer/ChordProPaper'
-import { ChordProPreview } from '@/components/viewer/ChordProPreview'
+import { ChordProPreview, parseChordProPreview } from '@/components/viewer/ChordProPreview'
 import type { Song } from '@/types/song'
 
 const MIN_TRANSPOSE = -11
@@ -79,6 +79,21 @@ export function ChordProReader({
     }
   }, [parsed, transpose])
 
+  // 曲中转调（{key: C} 或「Key: C」纯文本）按当前移调量换算后展示。
+  const sectionKeys = useMemo(() => {
+    if (!source) return []
+    return parseChordProPreview(source)
+      .flatMap((block) => (block.kind === 'modulation' ? [block.text] : []))
+      .map((raw) => {
+        try {
+          const key = Key.parse(raw)
+          return key && transpose !== 0 ? key.transpose(transpose).toString() : raw
+        } catch {
+          return raw
+        }
+      })
+  }, [source, transpose])
+
   const changeTranspose = (delta: number): void => {
     setTranspose((current) => Math.min(MAX_TRANSPOSE, Math.max(MIN_TRANSPOSE, current + delta)))
   }
@@ -122,9 +137,12 @@ export function ChordProReader({
           重置
         </button>
 
-        {keyInfo.current && (
+        {(keyInfo.current || sectionKeys.length > 0) && (
           <span className="ml-1 rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-fg-dim">
-            当前调 <span className="font-mono text-accent">{keyInfo.current}</span>
+            当前调{' '}
+            <span className="font-mono text-accent">
+              {[keyInfo.current, ...sectionKeys].filter(Boolean).join(' → ')}
+            </span>
             {transpose !== 0 && keyInfo.original ? `（原调 ${keyInfo.original}）` : ''}
           </span>
         )}

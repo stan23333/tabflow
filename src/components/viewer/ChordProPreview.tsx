@@ -13,6 +13,7 @@ type Block =
   | { kind: 'lyric'; nodes: ChordNode[] }
 
 const DIRECTIVE_PATTERN = /^\{\s*([a-zA-Z_]+)\s*:\s*([^}]*)\}\s*$/
+const PLAIN_KEY_PATTERN = /^(?:key|keys?|调|调性|转调)\s*[:：]\s*([A-Ga-g][#b]?(?:m|maj|min)?)$/i
 const COMMENT_KEYS = new Set(['comment', 'c', 'section', 'start_of_verse', 'start_of_chorus'])
 const KEY_KEYS = new Set(['key', 'new_key', 'newkey'])
 
@@ -59,6 +60,13 @@ export function parseChordProPreview(source: string): Block[] {
       if (KEY_KEYS.has(key) && value && sawChord) {
         blocks.push({ kind: 'modulation', text: value })
       }
+      continue
+    }
+
+    // 很多谱（如 chord4）把转调写成纯文本「Key: C」。
+    const plainKey = line.match(PLAIN_KEY_PATTERN)
+    if (plainKey && sawChord) {
+      blocks.push({ kind: 'modulation', text: plainKey[1] })
       continue
     }
 
