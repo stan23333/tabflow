@@ -9,6 +9,7 @@ import {
   ListChecks,
   Loader2,
   Music2,
+  PencilLine,
   Search,
   Star,
   Trash2
@@ -53,6 +54,7 @@ function SongRow({
   selected,
   onSelect,
   onToggleFavorite,
+  onRename,
   onDelete
 }: {
   song: Song
@@ -61,6 +63,7 @@ function SongRow({
   selected: boolean
   onSelect: (event: MouseEvent<HTMLDivElement>) => void
   onToggleFavorite: () => void
+  onRename: () => void
   onDelete: () => void
 }): JSX.Element {
   const Icon = SOURCE_ICON[song.sourceType]
@@ -90,7 +93,7 @@ function SongRow({
       {selecting && (
         <span
           className={cn(
-            'mt-[5px] grid h-4 w-4 shrink-0 place-items-center rounded border transition-colors',
+            'mt-[6px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded border transition-colors',
             selected ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-panel'
           )}
         >
@@ -98,22 +101,22 @@ function SongRow({
         </span>
       )}
 
-      <span className={cn('mt-px grid h-[26px] w-[26px] shrink-0 place-items-center rounded-md', SOURCE_STYLE[song.sourceType])}>
+      <span className={cn('mt-px grid h-[30px] w-[30px] shrink-0 place-items-center rounded-md', SOURCE_STYLE[song.sourceType])}>
         <Icon size={13} />
       </span>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className={cn('truncate text-[12.5px] font-medium', active ? 'text-fg' : 'text-fg-dim group-hover:text-fg')}>
+          <span className={cn('truncate text-[13.5px] font-medium', active ? 'text-fg' : 'text-fg-dim group-hover:text-fg')}>
             {song.title}
           </span>
           {song.isSample && (
-            <span className="shrink-0 rounded border border-line bg-panel px-1 py-px text-[9px] text-fg-mute">
+            <span className="shrink-0 rounded border border-line bg-panel px-1 py-px text-[10px] text-fg-mute">
               示例
             </span>
           )}
         </div>
-        <div className="mt-[3px] flex items-center gap-1.5 text-[10.5px] text-fg-mute">
+        <div className="mt-[3px] flex items-center gap-1.5 text-[11.5px] text-fg-mute">
           <span className="truncate">{song.artist}</span>
           {song.key && (
             <>
@@ -129,6 +132,21 @@ function SongRow({
           )}
         </div>
       </div>
+
+      {!selecting && (
+        <button
+          type="button"
+          aria-label="重命名曲目"
+          title="重命名"
+          onClick={(event) => {
+            event.stopPropagation()
+            onRename()
+          }}
+          className="mt-0.5 shrink-0 rounded p-1 text-fg-mute opacity-0 transition-opacity group-hover:opacity-100 hover:text-accent"
+        >
+          <PencilLine size={12} />
+        </button>
+      )}
 
       {!selecting && (
         <button
@@ -181,6 +199,7 @@ export function SongListPanel(): JSX.Element {
   const toggleFavorite = useLibraryStore((state) => state.toggleFavorite)
   const bindFolder = useLibraryStore((state) => state.bindFolder)
   const trashSongs = useLibraryStore((state) => state.trashSongs)
+  const openRenameSong = useLibraryStore((state) => state.openRenameSong)
 
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -331,12 +350,12 @@ export function SongListPanel(): JSX.Element {
   const showEmpty = !loading && availableSongs.length === 0
 
   return (
-    <section className="flex w-[352px] shrink-0 flex-col border-r border-line bg-panel">
+    <section className="flex w-[372px] shrink-0 flex-col border-r border-line bg-panel">
       <div className="shrink-0 border-b border-line px-3.5 pb-3 pt-3.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-fg">{title}</h2>
+          <h2 className="text-[14px] font-semibold text-fg">{title}</h2>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] tabular-nums text-fg-mute">
+            <span className="text-[11px] tabular-nums text-fg-mute">
               {selecting && selectedIds.size > 0
                 ? `已选 ${selectedIds.size}`
                 : `${visibleSongs.length} / ${availableSongs.length}`}
@@ -345,7 +364,7 @@ export function SongListPanel(): JSX.Element {
               type="button"
               onClick={() => (selecting ? exitSelection() : setSelecting(true))}
               className={cn(
-                'flex items-center gap-1 rounded-md border px-1.5 py-[3px] text-[10px] transition-colors',
+                'flex items-center gap-1 rounded-md border px-1.5 py-[3px] text-[11px] transition-colors',
                 selecting
                   ? 'border-accent/35 bg-accent-soft/60 text-accent'
                   : 'border-line bg-panel-2 text-fg-mute hover:text-fg'
@@ -373,9 +392,9 @@ export function SongListPanel(): JSX.Element {
             onBlur={() => setSearchFocused(false)}
             placeholder="搜索曲名、歌手、调性或标签"
             spellCheck={false}
-            className="w-full rounded-lg border border-line bg-panel-2 py-[7px] pl-8 pr-[52px] text-[12px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none"
+            className="w-full rounded-lg border border-line bg-panel-2 py-2 pl-8 pr-[52px] text-[13px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none"
           />
-          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-line bg-panel px-1 py-px font-mono text-[9px] text-fg-mute">
+          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-line bg-panel px-1 py-px font-mono text-[10px] text-fg-mute">
             {IS_MAC ? '⌘K' : 'Ctrl K'}
           </kbd>
         </div>
@@ -387,7 +406,7 @@ export function SongListPanel(): JSX.Element {
               type="button"
               onClick={() => setTypeFilter(tab.key)}
               className={cn(
-                'rounded-md px-2 py-[3px] text-[11px] transition-colors',
+                'rounded-md px-2 py-[3px] text-[12px] transition-colors',
                 typeFilter === tab.key
                   ? 'bg-panel-3 text-fg'
                   : 'text-fg-mute hover:bg-panel-2 hover:text-fg-dim'
@@ -399,9 +418,9 @@ export function SongListPanel(): JSX.Element {
           ))}
 
           {filter === 'playlist' ? (
-            <span className="ml-auto text-[10px] text-fg-mute">歌单顺序</span>
+            <span className="ml-auto text-[11px] text-fg-mute">歌单顺序</span>
           ) : (
-            <label className="ml-auto flex items-center gap-0.5 text-[10px] text-fg-mute">
+            <label className="ml-auto flex items-center gap-0.5 text-[11px] text-fg-mute">
               <ChevronDown size={11} />
               <select
                 value={sort}
@@ -414,7 +433,7 @@ export function SongListPanel(): JSX.Element {
                         : 'title'
                   )
                 }
-                className="appearance-none bg-transparent pr-0.5 text-[10px] text-fg-dim focus:outline-none"
+                className="appearance-none bg-transparent pr-0.5 text-[11px] text-fg-dim focus:outline-none"
               >
                 <option value="title">按标题</option>
                 <option value="updated">按更新</option>
@@ -430,7 +449,7 @@ export function SongListPanel(): JSX.Element {
           <div className="space-y-1.5 px-1 py-1">
             {Array.from({ length: 7 }).map((_, index) => (
               <div key={index} className="flex animate-pulse items-center gap-2.5 rounded-lg px-1 py-2">
-                <div className="h-[26px] w-[26px] rounded-md bg-panel-3" />
+                <div className="h-[30px] w-[30px] rounded-md bg-panel-3" />
                 <div className="flex-1 space-y-1.5">
                   <div className="h-2.5 w-2/3 rounded bg-panel-3" />
                   <div className="h-2 w-1/3 rounded bg-panel-2" />
@@ -446,15 +465,15 @@ export function SongListPanel(): JSX.Element {
               <FolderOpen size={18} />
             </div>
             <div className="space-y-1">
-              <p className="text-[12px] text-fg-dim">这个曲库里还没有曲谱</p>
-              <p className="text-[10.5px] leading-relaxed text-fg-mute">
+              <p className="text-[13px] text-fg-dim">这个曲库里还没有曲谱</p>
+              <p className="text-[11.5px] leading-relaxed text-fg-mute">
                 支持 .pro / .cho / .chordpro 文本谱，以及 PDF 与图片谱
               </p>
             </div>
             <button
               type="button"
               onClick={() => void bindFolder()}
-              className="rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[11px] text-accent hover:bg-accent-soft"
+              className="rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[12px] text-accent hover:bg-accent-soft"
             >
               绑定曲谱文件夹
             </button>
@@ -463,14 +482,14 @@ export function SongListPanel(): JSX.Element {
 
         {!loading && availableSongs.length > 0 && visibleSongs.length === 0 && (
           <div className="mt-12 space-y-1 px-6 text-center">
-            <p className="text-[12px] text-fg-dim">
+            <p className="text-[13px] text-fg-dim">
               {filter === 'playlist'
                 ? '这个歌单还没有曲目'
                 : filter === 'recent'
                   ? '还没有练习记录'
                   : '没有匹配的曲目'}
             </p>
-            <p className="text-[10.5px] leading-relaxed text-fg-mute">
+            <p className="text-[11.5px] leading-relaxed text-fg-mute">
               {filter === 'playlist'
                 ? '在曲目详情点「加入歌单」，或从歌单管理里添加'
                 : filter === 'recent'
@@ -490,18 +509,19 @@ export function SongListPanel(): JSX.Element {
               selected={selectedIds.has(song.id)}
               onSelect={(event) => handleRowSelect(song, index, event)}
               onToggleFavorite={() => toggleFavorite(song.id)}
+              onRename={() => openRenameSong(song.id)}
               onDelete={() => void handleDelete([song.id])}
             />
           ))}
       </div>
 
-      <div className="flex h-10 shrink-0 items-center gap-2 border-t border-line px-3 text-[10px] text-fg-mute">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-t border-line px-3 text-[11px] text-fg-mute">
         {selecting ? (
           <>
             <button
               type="button"
               onClick={() => setSelectedIds(new Set(visibleSongs.map((song) => song.id)))}
-              className="rounded border border-line bg-panel-2 px-1.5 py-1 text-[10px] text-fg-dim transition-colors hover:text-fg"
+              className="rounded border border-line bg-panel-2 px-1.5 py-1 text-[11px] text-fg-dim transition-colors hover:text-fg"
             >
               全选
             </button>
@@ -511,7 +531,7 @@ export function SongListPanel(): JSX.Element {
               type="button"
               onClick={() => void handleDelete(Array.from(selectedIds))}
               disabled={selectedIds.size === 0 || deleting}
-              className="ml-auto flex items-center gap-1 rounded-md border border-danger/30 bg-danger/10 px-2 py-1 text-[10.5px] text-danger transition-colors hover:bg-danger/15 disabled:cursor-not-allowed disabled:opacity-40"
+              className="ml-auto flex items-center gap-1 rounded-md border border-danger/30 bg-danger/10 px-2 py-1 text-[11.5px] text-danger transition-colors hover:bg-danger/15 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {deleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
               删除
@@ -519,7 +539,7 @@ export function SongListPanel(): JSX.Element {
             <button
               type="button"
               onClick={exitSelection}
-              className="rounded border border-line bg-panel-2 px-2 py-1 text-[10px] text-fg-dim transition-colors hover:text-fg"
+              className="rounded border border-line bg-panel-2 px-2 py-1 text-[11px] text-fg-dim transition-colors hover:text-fg"
             >
               取消
             </button>

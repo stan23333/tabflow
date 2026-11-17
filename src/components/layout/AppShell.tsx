@@ -4,6 +4,7 @@ import { ChordProStudio } from '@/components/chordpro/ChordProStudio'
 import { NewSongModal } from '@/components/chordpro/NewSongModal'
 import { ImageToPdfStudio } from '@/components/img2pdf/ImageToPdfStudio'
 import { LibraryFoldersModal } from '@/components/library/LibraryFoldersModal'
+import { RenameSongModal } from '@/components/library/RenameSongModal'
 import { SetlistModal } from '@/components/library/SetlistModal'
 import { SongMetadataDrawer } from '@/components/library/SongMetadataDrawer'
 import { SongListPanel } from '@/components/library/SongListPanel'
@@ -23,7 +24,7 @@ export function AppShell(): JSX.Element {
       <TitleBar />
 
       {error && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-danger/25 bg-danger/10 px-4 py-1.5 text-[11px] text-danger">
+        <div className="flex shrink-0 items-center gap-2 border-b border-danger/25 bg-danger/10 px-4 py-1.5 text-[12px] text-danger">
           <TriangleAlert size={12} className="shrink-0" />
           <span className="truncate">{error}</span>
           <button
@@ -63,6 +64,7 @@ export function AppShell(): JSX.Element {
       <SetlistModal />
       <NewSongModal />
       <LibraryFoldersModal />
+      <RenameSongModal />
     </div>
   )
 }

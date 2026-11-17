@@ -12,6 +12,10 @@ const api: TabflowApi = {
     removeRoot: (rootId: string) => ipcRenderer.invoke('library:removeRoot', rootId),
     rescanRoot: (rootId: string) => ipcRenderer.invoke('library:rescanRoot', rootId),
     trashSongs: (songIds: string[]) => ipcRenderer.invoke('library:trashSongs', songIds),
+    renameSong: (songId: string, input: { title?: string; fileName?: string }) =>
+      ipcRenderer.invoke('library:renameSong', songId, input),
+    renameRoot: (rootId: string, name: string) =>
+      ipcRenderer.invoke('library:renameRoot', rootId, name),
     updateSong: (songId: string, patch) => ipcRenderer.invoke('library:updateSong', songId, patch),
     toggleFavorite: (songId: string, favorite: boolean) =>
       ipcRenderer.invoke('library:toggleFavorite', songId, favorite),

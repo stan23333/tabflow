@@ -65,6 +65,7 @@ interface LibraryState {
   studioSongId: string | null
   newSongOpen: boolean
   foldersOpen: boolean
+  renameSongId: string | null
   bootstrap: () => Promise<void>
   applySnapshot: (snapshot: LibrarySnapshot) => void
   bindFolder: () => Promise<void>
@@ -95,6 +96,13 @@ interface LibraryState {
   closeFolders: () => void
   removeRoot: (rootId: string) => Promise<void>
   rescanRoot: (rootId: string) => Promise<void>
+  renameRoot: (rootId: string, name: string) => Promise<boolean>
+  openRenameSong: (songId: string) => void
+  closeRenameSong: () => void
+  renameSong: (
+    songId: string,
+    input: { title?: string; fileName?: string }
+  ) => Promise<boolean>
   trashSongs: (songIds: string[]) => Promise<{
     removed: number
     failed: Array<{ fileName: string; message: string }>
@@ -156,6 +164,10 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
         state.studioSongId && snapshot.songs.some((song) => song.id === state.studioSongId && !song.missing)
           ? state.studioSongId
           : null,
+      renameSongId:
+        state.renameSongId && snapshot.songs.some((song) => song.id === state.renameSongId)
+          ? state.renameSongId
+          : null,
       ...(selectedChanged
         ? { previewText: null, previewError: null, previewLoading: false }
         : {})
@@ -192,6 +204,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     studioSongId: null,
     newSongOpen: false,
     foldersOpen: false,
+    renameSongId: null,
 
     bootstrap: async () => {
       if (bootstrapStarted) return
@@ -410,6 +423,32 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
 
     openFolders: () => set({ foldersOpen: true }),
     closeFolders: () => set({ foldersOpen: false }),
+
+    openRenameSong: (songId) => set({ renameSongId: songId }),
+    closeRenameSong: () => set({ renameSongId: null }),
+
+    renameSong: async (songId, input) => {
+      try {
+        const snapshot = await window.api.library.renameSong(songId, input)
+        get().applySnapshot(snapshot)
+        set({ renameSongId: null })
+        return true
+      } catch (error) {
+        set({ error: toMessage(error) })
+        return false
+      }
+    },
+
+    renameRoot: async (rootId, name) => {
+      try {
+        const snapshot = await window.api.library.renameRoot(rootId, name)
+        get().applySnapshot(snapshot)
+        return true
+      } catch (error) {
+        set({ error: toMessage(error) })
+        return false
+      }
+    },
 
     removeRoot: async (rootId) => {
       try {

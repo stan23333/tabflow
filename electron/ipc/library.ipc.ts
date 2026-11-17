@@ -16,7 +16,9 @@ import {
   refreshLibraryRoot,
   removeLibraryRoot,
   removeSongFromPlaylist,
+  renameLibraryRoot,
   renamePlaylist,
+  renameSong,
   reorderPlaylist,
   saveReadingPosition,
   setFavorite,
@@ -88,6 +90,22 @@ export function registerLibraryIpc(): void {
     )
     if (ids.length === 0) throw new Error('没有选择曲目')
     return trashSongs(ids)
+  })
+
+  ipcMain.handle('library:renameSong', (_event, songId: unknown, input: unknown) => {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new Error('重命名参数无效')
+    }
+    const { title, fileName } = input as { title?: unknown; fileName?: unknown }
+    return renameSong(requireId(songId, '曲目 ID'), {
+      title: typeof title === 'string' ? title : undefined,
+      fileName: typeof fileName === 'string' ? fileName : undefined
+    })
+  })
+
+  ipcMain.handle('library:renameRoot', (_event, rootId: unknown, name: unknown) => {
+    if (typeof name !== 'string') throw new Error('目录名称无效')
+    return renameLibraryRoot(requireId(rootId, '目录 ID'), name)
   })
 
   ipcMain.handle('library:updateSong', (_event, songId: unknown, patch: unknown): Song => {

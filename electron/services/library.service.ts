@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { open, readdir, readFile, stat, writeFile, rename, unlink } from 'node:fs/promises'
-import { basename, extname, join, resolve, sep } from 'node:path'
+import { basename, dirname, extname, join, resolve, sep } from 'node:path'
 import { shell } from 'electron'
 import { watch } from 'chokidar'
 import type { FSWatcher } from 'chokidar'
@@ -748,7 +748,6 @@ export interface TrashSongsResult {
   removed: number
   failed: Array<{ fileName: string; message: string }>
 }
-
 /**
  * 删除曲目：文件移到系统回收站（Windows 回收站 / macOS 废纸篓），
  * 再从索引与歌单里移除。应用本身不管理回收站。
@@ -803,8 +802,117 @@ export async function trashSongs(songIds: string[]): Promise<TrashSongsResult> {
   return { snapshot: getLibrarySnapshot(), removed: removed.size, failed }
 }
 
-export function updateSong(songId: string, patch: SongPatch): Song {
-  const song = getDatabase().songs.find((item) => item.id === songId)
+/** 把名称转成文件名安全形式，保留中文。 */
+function sanitizeFileName(value: string): string {
+  return value
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120)
+}
+
+/** 重命名曲目：可改显示名与文件名，Song.id 保持不变，歌单 / 收藏 / 练习记录不受影响。 */
+export async function renameSong(
+  songId: string,
+  input: { title?: string; fileName?: string }
+): Promise<LibrarySnapshot> {
+  const database = getDatabase()
+  const song = database.songs.find((item) => item.id === songId)
+  if (!song) throw new Error('曲目不存在')
+
+  const nextTitle = typeof input.title === 'string' ? input.title.trim() : ''
+  const nextFileName = typeof input.fileName === 'string' ? sanitizeFileName(input.fileName) : ''
+
+  if (!nextTitle && !nextFileName) throw new Error('名称不能为空')
+
+  if (nextFileName) {
+    const ext = extname(song.filePath)
+    const base = nextFileName.toLowerCase().endsWith(ext.toLowerCase())
+      ? nextFileName.slice(0, -ext.length)
+      : nextFileName
+    if (!base) throw new Error('文件名不能为空')
+
+    const target = join(dirname(song.filePath), `${base}${ext}`)
+    if (!samePath(target, song.filePath)) {
+      if (!isPathAllowed(target)) throw new Error('拒绝访问：目标不在已绑定的曲库目录内')
+      const exists = await stat(target)
+        .then(() => true)
+        .catch(() => false)
+      if (exists) throw new Error('同名文件已存在')
+
+      await rename(song.filePath, target)
+      song.filePath = target
+      song.fileName = basename(target)
+      song.updatedAt = Date.now()
+    }
+  }
+
+  if (nextTitle) {
+    song.title = nextTitle.slice(0, 200)
+    song.userEdited = true
+  }
+
+  touchDatabase()
+  emitLibraryChange(true)
+  return getLibrarySnapshot()
+}
+
+/** 重命名曲库目录：同步更新目录路径、曲目路径与文件监听，Song.id 不变。 */
+export async function renameLibraryRoot(rootId: string, name: string): Promise<LibrarySnapshot> {
+  const database = getDatabase()
+  const root = database.roots.find((item) => item.id === rootId)
+  if (!root) throw new Error('目录不存在')
+  if (root.isSample) throw new Error('内置示例曲库不能重命名')
+
+  const safe = sanitizeFileName(name)
+  if (!safe) throw new Error('目录名不能为空')
+
+  const target = join(dirname(root.path), safe)
+  if (samePath(target, root.path)) return getLibrarySnapshot()
+
+  const conflict = database.roots.some(
+    (item) => item.id !== rootId && (isUnderRoot(target, item.path) || isUnderRoot(item.path, target))
+  )
+  if (conflict) throw new Error('新名称与其它已绑定目录冲突')
+
+  const exists = await stat(target)
+    .then(() => true)
+    .catch(() => false)
+  if (exists) throw new Error('同名目录已存在')
+
+  const oldPath = root.path
+  const oldKey = normalizeForCompare(oldPath)
+  const watcher = watchers.get(oldKey)
+  if (watcher) {
+    await watcher.close()
+    watchers.delete(oldKey)
+  }
+
+  try {
+    await rename(oldPath, target)
+  } catch (error) {
+    startWatcher(oldPath)
+    throw error
+  }
+
+  root.path = target
+  allowedRoots.delete(oldKey)
+  allowRoot(target)
+  startWatcher(target)
+
+  for (const song of database.songs) {
+    if (isUnderRoot(song.filePath, oldPath)) {
+      song.filePath = `${target}${song.filePath.slice(oldPath.length)}`
+      song.fileName = basename(song.filePath)
+    }
+  }
+
+  touchDatabase()
+  emitLibraryChange(true)
+  return getLibrarySnapshot()
+}
+
+export function updateSong(songId: string, patch: SongPatch): Song {  const song = getDatabase().songs.find((item) => item.id === songId)
   if (!song) throw new Error('曲目不存在')
 
   let metadataChanged = false

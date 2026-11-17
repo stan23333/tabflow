@@ -48,6 +48,13 @@ export interface LibraryApi {
     removed: number
     failed: Array<{ fileName: string; message: string }>
   }>
+  /** 重命名曲目：可改显示名与文件名，id 不变。 */
+  renameSong: (
+    songId: string,
+    input: { title?: string; fileName?: string }
+  ) => Promise<LibrarySnapshot>
+  /** 重命名曲库目录（同步更新索引与监听）。 */
+  renameRoot: (rootId: string, name: string) => Promise<LibrarySnapshot>
   /** 更新曲目元数据（不会改写源文件）。 */
   updateSong: (songId: string, patch: SongPatch) => Promise<Song>
   toggleFavorite: (songId: string, favorite: boolean) => Promise<Song>
