@@ -101,8 +101,8 @@ export function ChordProPreview({
               key={blockIndex}
               className={
                 paper
-                  ? 'pt-3 text-[12px] tracking-wide text-accent'
-                  : 'pt-2 text-[11px] tracking-wide text-accent/85'
+                  ? 'pt-3 text-[13px] tracking-wide text-accent'
+                  : 'pt-2 text-[12px] tracking-wide text-accent/85'
               }
             >
               {block.text}
@@ -117,8 +117,8 @@ export function ChordProPreview({
               <span
                 className={
                   paper
-                    ? 'font-mono text-[11px] tracking-wide text-accent'
-                    : 'font-mono text-[10px] tracking-wide text-accent/85'
+                    ? 'font-mono text-[12px] tracking-wide text-accent'
+                    : 'font-mono text-[11px] tracking-wide text-accent/85'
                 }
               >
                 转调 → {block.text}
@@ -147,8 +147,8 @@ export function ChordProPreview({
                     key={nodeIndex}
                     className={
                       paper
-                        ? 'font-mono text-[12px] font-medium text-accent'
-                        : 'font-mono text-[11px] font-medium text-accent'
+                        ? 'font-mono text-[13px] font-medium text-accent'
+                        : 'font-mono text-[12px] font-medium text-accent'
                     }
                   >
                     {node.chord}
@@ -165,8 +165,8 @@ export function ChordProPreview({
                 <span
                   className={
                     paper
-                      ? 'h-[19px] whitespace-pre pr-1.5 font-mono text-[11.5px] font-medium leading-[19px] text-accent'
-                      : 'h-[17px] whitespace-pre pr-1.5 font-mono text-[11px] font-medium leading-[17px] text-accent'
+                      ? 'h-[20px] whitespace-pre pr-1.5 font-mono text-[12.5px] font-medium leading-[20px] text-accent'
+                      : 'h-[19px] whitespace-pre pr-1.5 font-mono text-[12px] font-medium leading-[19px] text-accent'
                   }
                 >
                   {node.chord || '\u00A0'}
@@ -174,8 +174,8 @@ export function ChordProPreview({
                 <span
                   className={
                     paper
-                      ? 'whitespace-pre pr-1.5 text-[15px] leading-[26px] text-fg'
-                      : 'whitespace-pre pr-1.5 text-[14px] leading-[22px] text-fg'
+                      ? 'whitespace-pre pr-1.5 text-[16px] leading-[26px] text-fg'
+                      : 'whitespace-pre pr-1.5 text-[15px] leading-[24px] text-fg'
                   }
                 >
                   {node.text || (node.chord ? '\u00A0' : '')}

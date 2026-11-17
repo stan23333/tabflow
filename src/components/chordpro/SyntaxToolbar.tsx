@@ -26,14 +26,14 @@ export function SyntaxToolbar({
 }): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5">
-      <span className="mr-1 text-[10px] uppercase tracking-[0.12em] text-fg-mute">插入</span>
+      <span className="mr-1 text-[11px] uppercase tracking-[0.12em] text-fg-mute">插入</span>
       {SNIPPETS.map((snippet) => (
         <button
           key={snippet.label}
           type="button"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onInsert(snippet.before, snippet.after ?? '')}
-          className="flex items-center gap-1 rounded-md border border-line bg-panel-2 px-1.5 py-[3px] text-[10.5px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
+          className="flex items-center gap-1 rounded-md border border-line bg-panel-2 px-1.5 py-[3px] text-[11.5px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
         >
           <snippet.icon size={10} className="text-fg-mute" />
           {snippet.label}

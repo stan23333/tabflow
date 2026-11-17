@@ -158,7 +158,7 @@ function PdfPage({
       ) : (
         <div className="h-full w-full animate-pulse bg-panel-2/60" />
       )}
-      <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white/80">
+      <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] text-white/80">
         {pageNumber}
       </span>
     </div>
@@ -521,7 +521,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
   }, [effectiveScale, goToPage])
 
   const toolbarButton =
-    'flex h-7 items-center justify-center rounded-md border border-line bg-panel-2 px-2 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-35'
+    'flex h-8 items-center justify-center rounded-md border border-line bg-panel-2 px-2 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-35'
 
   return (
     <div className="flex h-full flex-col">
@@ -531,7 +531,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
             type="button"
             onClick={() => changeMode('single')}
             className={cn(
-              'rounded-md px-2 py-[3px] text-[11px] transition-colors',
+              'rounded-md px-2 py-[3px] text-[12px] transition-colors',
               mode === 'single' ? 'bg-panel-3 text-fg' : 'text-fg-mute hover:text-fg-dim'
             )}
           >
@@ -541,7 +541,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
             type="button"
             onClick={() => changeMode('dual')}
             className={cn(
-              'rounded-md px-2 py-[3px] text-[11px] transition-colors',
+              'rounded-md px-2 py-[3px] text-[12px] transition-colors',
               mode === 'dual' ? 'bg-panel-3 text-fg' : 'text-fg-mute hover:text-fg-dim'
             )}
           >
@@ -556,7 +556,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
           aria-label="上一页"
           onClick={() => goToPage(currentPageRef.current - 1)}
           disabled={!pageSizes.length}
-          className="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
+          className="grid h-8 w-8 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
         >
           <ChevronLeft size={13} />
         </button>
@@ -572,16 +572,16 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
           }}
           onBlur={() => goToPage(Number(pageInput) || currentPageRef.current)}
           aria-label="页码"
-          className="h-7 w-10 rounded-md border border-line bg-panel-2 text-center text-[11px] text-fg focus:border-line-strong focus:outline-none"
+          className="h-8 w-11 rounded-md border border-line bg-panel-2 text-center text-[12px] text-fg focus:border-line-strong focus:outline-none"
         />
-        <span className="text-[10px] tabular-nums text-fg-mute">/ {pageSizes.length || '—'}</span>
+        <span className="text-[11px] tabular-nums text-fg-mute">/ {pageSizes.length || '—'}</span>
 
         <button
           type="button"
           aria-label="下一页"
           onClick={() => goToPage(currentPageRef.current + 1)}
           disabled={!pageSizes.length}
-          className="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
+          className="grid h-8 w-8 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
         >
           <ChevronRight size={13} />
         </button>
@@ -594,7 +594,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
             type="button"
             onClick={() => setZoom(1)}
             title="重置为 100%"
-            className="w-11 text-center text-[10px] tabular-nums text-fg-dim hover:text-fg"
+            className="w-11 text-center text-[11px] tabular-nums text-fg-dim hover:text-fg"
           >
             {Math.round(effectiveScale * 100)}%
           </button>
@@ -630,7 +630,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
       <div className="relative min-h-0 flex-1">
         <div ref={scrollRef} data-pdf-scroll className="h-full overflow-auto bg-workspace">
           {loading && (
-            <div className="flex h-full items-center justify-center gap-2 text-[11px] text-fg-mute">
+            <div className="flex h-full items-center justify-center gap-2 text-[12px] text-fg-mute">
               <Loader2 size={14} className="animate-spin text-accent" />
               正在加载 PDF…
             </div>
@@ -640,12 +640,12 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
             <div className="flex h-full items-center justify-center px-8">
               <div className="w-full max-w-[420px] rounded-xl border border-line bg-panel/80 p-5 text-center">
                 <TriangleAlert size={18} className="mx-auto text-danger" />
-                <p className="mt-2 text-[12.5px] text-fg">PDF 加载失败</p>
-                <p className="mt-1 break-all text-[10.5px] leading-relaxed text-fg-mute">{error}</p>
+                <p className="mt-2 text-[13.5px] text-fg">PDF 加载失败</p>
+                <p className="mt-1 break-all text-[11.5px] leading-relaxed text-fg-mute">{error}</p>
                 <button
                   type="button"
                   onClick={() => setReloadToken((token) => token + 1)}
-                  className="mt-3 rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[11px] text-accent hover:bg-accent-soft"
+                  className="mt-3 rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[12px] text-accent hover:bg-accent-soft"
                 >
                   重试
                 </button>

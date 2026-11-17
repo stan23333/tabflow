@@ -23,13 +23,13 @@ export function ChordProPaper({ song, source }: { song: Song; source: string }):
     <div className="flex justify-center px-6 py-8">
       <article
         className="w-full max-w-[794px] rounded-[3px] border border-line bg-paper px-[52px] py-[46px] shadow-[0_26px_60px_-34px_var(--shadow-strong)]"
-        style={{ minHeight: 980 }}
+        style={{ minHeight: 1040 }}
       >
         <header className="border-b border-line/70 pb-3.5">
-          <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-fg">
+          <h2 className="text-[25px] font-semibold leading-tight tracking-[-0.01em] text-fg">
             {song.title}
           </h2>
-          <p className="mt-1.5 text-[12px] text-fg-dim">
+          <p className="mt-1.5 text-[13px] text-fg-dim">
             {song.artist}
             {song.key ? ` · 原调 ${song.key}` : ''}
             {song.capo > 0 ? ` · Capo ${song.capo}` : ''}
@@ -41,12 +41,12 @@ export function ChordProPaper({ song, source }: { song: Song; source: string }):
           <div className="flex flex-wrap items-start gap-3.5 border-b border-line/60 py-4">
             {diagrams.map((item) =>
               item.svg ? (
-                <div key={item.name} className="flex w-[58px] flex-col items-center">
+                <div key={item.name} className="flex w-[64px] flex-col items-center">
                   <div
-                    className="h-[62px] w-full [&_svg]:h-full [&_svg]:w-auto"
+                    className="h-[70px] w-full [&_svg]:h-full [&_svg]:w-auto"
                     dangerouslySetInnerHTML={{ __html: item.svg }}
                   />
-                  <span className="mt-0.5 font-mono text-[10px] text-fg-dim">{item.name}</span>
+                  <span className="mt-0.5 font-mono text-[12px] text-fg-dim">{item.name}</span>
                 </div>
               ) : null
             )}

@@ -25,7 +25,7 @@ export function ChordDiagramBar({
   return (
     <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
       {names.length === 0 && (
-        <p className="px-1 py-3 text-[10.5px] text-fg-mute">还没有和弦，插入 [Am] 后这里会显示指法图。</p>
+        <p className="px-1 py-3 text-[12.5px] text-fg-mute">还没有和弦，插入 [Am] 后这里会显示指法图。</p>
       )}
 
       {diagrams.map((diagram, index) => {
@@ -35,11 +35,11 @@ export function ChordDiagramBar({
           return (
             <div
               key={name}
-              className="flex w-[84px] shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong/50 px-2 py-3"
+              className="flex w-[96px] shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong/50 px-2 py-3"
             >
               <Music2 size={14} className="text-fg-mute" />
-              <span className="mt-1 font-mono text-[11px] text-fg-dim">{name}</span>
-              <span className="text-[9px] text-fg-mute">无指法</span>
+              <span className="mt-1 font-mono text-[13px] text-fg-dim">{name}</span>
+              <span className="text-[11px] text-fg-mute">无指法</span>
             </div>
           )
         }
@@ -56,18 +56,18 @@ export function ChordDiagramBar({
             }
             title={diagram.positionCount > 1 ? '点击切换把位' : name}
             className={cn(
-              'group flex w-[84px] shrink-0 flex-col items-center rounded-xl border border-line/60 px-1 py-1.5 transition-colors',
+              'group flex w-[96px] shrink-0 flex-col items-center rounded-xl border border-line/60 px-1 py-1.5 transition-colors',
               'hover:border-accent/30 hover:bg-panel-2/60'
             )}
           >
             <div
-              className="flex h-[84px] w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto"
+              className="flex h-[92px] w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto"
               dangerouslySetInnerHTML={{ __html: diagram.svg }}
             />
-            <span className="mt-0.5 font-mono text-[11px] font-medium text-fg-dim group-hover:text-fg">
+            <span className="mt-0.5 font-mono text-[13px] font-medium text-fg-dim group-hover:text-fg">
               {name}
             </span>
-            <span className="text-[9px] text-fg-mute">
+            <span className="text-[11px] text-fg-mute">
               {diagram.positionIndex + 1}/{diagram.positionCount}
             </span>
           </button>

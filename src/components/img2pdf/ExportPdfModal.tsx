@@ -123,12 +123,12 @@ export function ExportPdfModal({
         className="absolute inset-0 cursor-default bg-black/55"
       />
 
-      <div className="relative flex w-[460px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
+      <div className="relative flex w-[480px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header className="flex items-start gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-fg-mute">导出</p>
-            <h2 className="mt-1 text-[15px] font-semibold text-fg">图片拼谱 PDF</h2>
-            <p className="mt-0.5 text-[10px] text-fg-mute">{items.length} 张图片 · {items.length} 页</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-fg-mute">导出</p>
+            <h2 className="mt-1 text-[16px] font-semibold text-fg">图片拼谱 PDF</h2>
+            <p className="mt-0.5 text-[11px] text-fg-mute">{items.length} 张图片 · {items.length} 页</p>
           </div>
           <button
             type="button"
@@ -144,7 +144,7 @@ export function ExportPdfModal({
         <div className="space-y-4 px-5 py-4">
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-fg-mute" htmlFor="img2pdf-title">
+              <label className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-fg-mute" htmlFor="img2pdf-title">
                 标题
               </label>
               <input
@@ -152,12 +152,12 @@ export function ExportPdfModal({
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="图片拼谱"
-                className="w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none"
+                className="w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none"
                 spellCheck={false}
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] uppercase tracking-[0.12em] text-fg-mute" htmlFor="img2pdf-artist">
+              <label className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-fg-mute" htmlFor="img2pdf-artist">
                 歌手
               </label>
               <input
@@ -165,14 +165,14 @@ export function ExportPdfModal({
                 value={artist}
                 onChange={(event) => setArtist(event.target.value)}
                 placeholder="可选"
-                className="w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none"
+                className="w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none"
                 spellCheck={false}
               />
             </div>
           </div>
 
           <div>
-            <p className="mb-1.5 text-[10px] uppercase tracking-[0.12em] text-fg-mute">页面规格</p>
+            <p className="mb-1.5 text-[11px] uppercase tracking-[0.12em] text-fg-mute">页面规格</p>
             <div className="space-y-1">
               {LAYOUTS.map((option) => (
                 <button
@@ -195,8 +195,8 @@ export function ExportPdfModal({
                     {layout === option.value && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[11.5px] text-fg">{option.title}</span>
-                    <span className="block text-[9.5px] text-fg-mute">{option.description}</span>
+                    <span className="block text-[12.5px] text-fg">{option.title}</span>
+                    <span className="block text-[10.5px] text-fg-mute">{option.description}</span>
                   </span>
                 </button>
               ))}
@@ -204,7 +204,7 @@ export function ExportPdfModal({
           </div>
 
           <div>
-            <p className="mb-1.5 text-[10px] uppercase tracking-[0.12em] text-fg-mute">图片质量</p>
+            <p className="mb-1.5 text-[11px] uppercase tracking-[0.12em] text-fg-mute">图片质量</p>
             <div className="grid grid-cols-2 gap-2">
               {QUALITIES.map((option) => (
                 <button
@@ -218,8 +218,8 @@ export function ExportPdfModal({
                       : 'border-line bg-panel-2/60 hover:border-line-strong'
                   )}
                 >
-                  <span className="block text-[11.5px] text-fg">{option.title}</span>
-                  <span className="mt-0.5 block text-[9.5px] text-fg-mute">{option.description}</span>
+                  <span className="block text-[12.5px] text-fg">{option.title}</span>
+                  <span className="mt-0.5 block text-[10.5px] text-fg-mute">{option.description}</span>
                 </button>
               ))}
             </div>
@@ -227,7 +227,7 @@ export function ExportPdfModal({
 
           {exporting && (
             <div className="rounded-lg border border-line bg-panel-2/60 px-3 py-2">
-              <div className="flex items-center gap-2 text-[10.5px] text-fg-dim">
+              <div className="flex items-center gap-2 text-[11.5px] text-fg-dim">
                 <Loader2 size={12} className="animate-spin text-accent" />
                 正在处理图片 {progress} / {items.length}
               </div>
@@ -243,7 +243,7 @@ export function ExportPdfModal({
           {status && (
             <div
               className={cn(
-                'flex items-start gap-2 rounded-lg border px-3 py-2 text-[10.5px] leading-relaxed',
+                'flex items-start gap-2 rounded-lg border px-3 py-2 text-[11.5px] leading-relaxed',
                 status.kind === 'ok'
                   ? 'border-ok/25 bg-ok/10 text-ok'
                   : 'border-danger/25 bg-danger/10 text-danger'
@@ -264,7 +264,7 @@ export function ExportPdfModal({
             type="button"
             onClick={onClose}
             disabled={exporting}
-            className="flex-1 rounded-lg border border-line bg-panel-2 px-3 py-2 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
+            className="flex-1 rounded-lg border border-line bg-panel-2 px-3 py-2 text-[13px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
           >
             取消
           </button>
@@ -272,7 +272,7 @@ export function ExportPdfModal({
             type="button"
             onClick={() => void handleExport()}
             disabled={exporting || items.length === 0}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[13px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-50"
           >
             {exporting ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />}
             {exporting ? '导出中…' : '导出 PDF'}

@@ -175,7 +175,7 @@ export function AutoScroller({
           {playing ? <Pause size={13} /> : <Play size={13} />}
         </button>
 
-        <span className="flex items-center gap-1 text-[10px] text-fg-mute">
+        <span className="flex items-center gap-1 text-[11px] text-fg-mute">
           <Gauge size={11} />
           滚屏
         </span>
@@ -192,15 +192,15 @@ export function AutoScroller({
           className="h-1 w-24 accent-accent"
         />
 
-        <span className="w-6 text-center text-[10px] tabular-nums text-fg-dim">
+        <span className="w-6 text-center text-[11px] tabular-nums text-fg-dim">
           {speed === 0 ? '关' : speed}
         </span>
 
-        <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[9px] text-fg-mute">
+        <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-fg-mute">
           Space
         </span>
 
-        {wheelHold && <span className="text-[9px] text-accent/80">滚轮接管…</span>}
+        {wheelHold && <span className="text-[10px] text-accent/80">滚轮接管…</span>}
       </div>
     </div>
   )

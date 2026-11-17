@@ -6,9 +6,9 @@ import { formatDate } from '@/lib/format'
 import { useLibraryStore } from '@/store/useLibraryStore'
 
 const inputClass =
-  'w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none'
+  'w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] text-fg placeholder:text-fg-mute focus:border-line-strong focus:outline-none'
 
-const labelClass = 'mb-1 block text-[10px] uppercase tracking-[0.12em] text-fg-mute'
+const labelClass = 'mb-1 block text-[11px] uppercase tracking-[0.12em] text-fg-mute'
 
 interface FormState {
   title: string
@@ -105,12 +105,12 @@ export function SongMetadataDrawer(): JSX.Element | null {
         className="absolute inset-0 cursor-default bg-black/50"
       />
 
-      <aside className="absolute right-0 top-0 flex h-full w-[380px] flex-col border-l border-line bg-panel shadow-[-24px_0_60px_-30px_var(--shadow-strong)]">
+      <aside className="absolute right-0 top-0 flex h-full w-[400px] flex-col border-l border-line bg-panel shadow-[-24px_0_60px_-30px_var(--shadow-strong)]">
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-5 pb-3.5 pt-4">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-fg-mute">曲目信息</p>
-            <h2 className="mt-1 truncate text-[15px] font-semibold text-fg">{song.title}</h2>
-            <p className="mt-0.5 truncate font-mono text-[10px] text-fg-mute" title={song.filePath}>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-fg-mute">曲目信息</p>
+            <h2 className="mt-1 truncate text-[16px] font-semibold text-fg">{song.title}</h2>
+            <p className="mt-0.5 truncate font-mono text-[11px] text-fg-mute" title={song.filePath}>
               {song.fileName}
             </p>
           </div>
@@ -210,7 +210,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
             type="button"
             onClick={() => updateField('favorite', !form.favorite)}
             className={cn(
-              'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-[12px] transition-colors',
+              'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-[13px] transition-colors',
               form.favorite
                 ? 'border-accent/30 bg-accent-soft/60 text-accent'
                 : 'border-line bg-panel-2 text-fg-dim hover:border-line-strong'
@@ -220,12 +220,12 @@ export function SongMetadataDrawer(): JSX.Element | null {
               <Star size={13} fill={form.favorite ? 'currentColor' : 'none'} />
               收藏
             </span>
-            <span className="text-[10px]">{form.favorite ? '已收藏' : '未收藏'}</span>
+            <span className="text-[11px]">{form.favorite ? '已收藏' : '未收藏'}</span>
           </button>
 
           <div className="rounded-lg border border-line bg-panel-2/60 px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-[0.12em] text-fg-mute">练习记录</p>
-            <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px] text-fg-dim">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-fg-mute">练习记录</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-2 text-[12px] text-fg-dim">
               <span>练习次数：{song.practiceCount}</span>
               <span className="truncate">最近：{song.lastOpenedAt ? formatDate(song.lastOpenedAt) : '—'}</span>
               <span className="col-span-2 truncate">添加：{formatDate(song.addedAt)}</span>
@@ -233,9 +233,9 @@ export function SongMetadataDrawer(): JSX.Element | null {
           </div>
 
           <div>
-            <p className="mb-1.5 text-[10px] uppercase tracking-[0.12em] text-fg-mute">加入歌单</p>
+            <p className="mb-1.5 text-[11px] uppercase tracking-[0.12em] text-fg-mute">加入歌单</p>
             {playlists.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line-strong/70 px-3 py-2 text-[10.5px] text-fg-mute">
+              <p className="rounded-lg border border-dashed border-line-strong/70 px-3 py-2 text-[11.5px] text-fg-mute">
                 还没有歌单，先在左侧「歌单」里新建。
               </p>
             ) : (
@@ -251,7 +251,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
                           ? void removeSongFromPlaylist(playlist.id, song.id)
                           : void addSongToPlaylist(playlist.id, song.id)
                       }
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11.5px] text-fg-dim transition-colors hover:bg-panel-2"
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-fg-dim transition-colors hover:bg-panel-2"
                     >
                       <span
                         className={cn(
@@ -264,7 +264,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
                         <Check size={11} />
                       </span>
                       <span className="flex-1 truncate">{playlist.name}</span>
-                      <span className="text-[9.5px] text-fg-mute">{included ? '已加入' : '加入'}</span>
+                      <span className="text-[10.5px] text-fg-mute">{included ? '已加入' : '加入'}</span>
                     </button>
                   )
                 })}
@@ -277,7 +277,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
           <button
             type="button"
             onClick={closeMetadata}
-            className="flex-1 rounded-lg border border-line bg-panel-2 px-3 py-2 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
+            className="flex-1 rounded-lg border border-line bg-panel-2 px-3 py-2 text-[13px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
           >
             取消
           </button>
@@ -285,7 +285,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[13px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
             {saving && <Loader2 size={12} className="animate-spin" />}
             保存

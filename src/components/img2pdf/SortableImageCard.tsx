@@ -41,7 +41,7 @@ export function SortableImageCard({
           style={{ transform: `rotate(${item.rotation}deg)` }}
         />
 
-        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] tabular-nums text-white/85">
+        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[11px] tabular-nums text-white/85">
           {index + 1}
         </span>
 
@@ -65,7 +65,7 @@ export function SortableImageCard({
         </button>
 
         {item.rotation !== 0 && (
-          <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[9px] text-white/70">
+          <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white/70">
             {item.rotation}°
           </span>
         )}
@@ -73,10 +73,10 @@ export function SortableImageCard({
 
       <div className="flex items-center gap-1.5 border-t border-line px-2 py-1.5">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10.5px] text-fg-dim" title={item.fileName}>
+          <p className="truncate text-[11.5px] text-fg-dim" title={item.fileName}>
             {item.fileName}
           </p>
-          <p className="text-[9px] text-fg-mute">{formatBytes(item.size)}</p>
+          <p className="text-[10px] text-fg-mute">{formatBytes(item.size)}</p>
         </div>
 
         <button

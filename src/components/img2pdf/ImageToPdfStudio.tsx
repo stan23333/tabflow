@@ -193,7 +193,7 @@ export function ImageToPdfStudio(): JSX.Element {
       }}
       onDrop={(event) => void handleDrop(event)}
     >
-      <header className="flex h-[54px] shrink-0 items-center gap-2 border-b border-line px-4">
+      <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line px-4">
         <button
           type="button"
           aria-label="返回曲库"
@@ -205,15 +205,15 @@ export function ImageToPdfStudio(): JSX.Element {
 
         <div className="ml-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-[14px] font-semibold text-fg">图片拼谱</h1>
-            <span className="rounded border border-line bg-panel-2 px-1.5 py-px text-[10px] text-fg-mute">
+            <h1 className="text-[15px] font-semibold text-fg">图片拼谱</h1>
+            <span className="rounded border border-line bg-panel-2 px-1.5 py-px text-[11px] text-fg-mute">
               {items.length} 张
             </span>
             {totalSize > 0 && (
-              <span className="text-[10px] text-fg-mute">{formatBytes(totalSize)}</span>
+              <span className="text-[11px] text-fg-mute">{formatBytes(totalSize)}</span>
             )}
           </div>
-          <p className="text-[10px] text-fg-mute">拖拽排序 · 旋转校正 · 合成为 PDF</p>
+          <p className="text-[11px] text-fg-mute">拖拽排序 · 旋转校正 · 合成为 PDF</p>
         </div>
 
         <div className="ml-auto flex items-center gap-1.5">
@@ -221,7 +221,7 @@ export function ImageToPdfStudio(): JSX.Element {
             <button
               type="button"
               onClick={handleClear}
-              className="flex items-center gap-1 rounded-lg border border-line bg-panel-2 px-2 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-danger/30 hover:text-danger"
+              className="flex items-center gap-1 rounded-lg border border-line bg-panel-2 px-2 py-1.5 text-[12px] text-fg-dim transition-colors hover:border-danger/30 hover:text-danger"
             >
               <Trash2 size={12} />
               清空
@@ -231,7 +231,7 @@ export function ImageToPdfStudio(): JSX.Element {
             type="button"
             onClick={() => void handlePick()}
             disabled={importing}
-            className="flex items-center gap-1 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
           >
             {importing ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
             导入图片
@@ -240,7 +240,7 @@ export function ImageToPdfStudio(): JSX.Element {
             type="button"
             onClick={() => setExportOpen(true)}
             disabled={items.length === 0}
-            className="flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/70 px-2.5 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/70 px-2.5 py-1.5 text-[12px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
           >
             <FileDown size={12} />
             导出 PDF
@@ -251,7 +251,7 @@ export function ImageToPdfStudio(): JSX.Element {
       {message && (
         <div
           className={cn(
-            'flex shrink-0 items-center gap-2 border-b px-4 py-1.5 text-[10.5px]',
+            'flex shrink-0 items-center gap-2 border-b px-4 py-1.5 text-[11.5px]',
             message.kind === 'ok'
               ? 'border-ok/20 bg-ok/10 text-ok'
               : 'border-danger/25 bg-danger/10 text-danger'
@@ -273,8 +273,8 @@ export function ImageToPdfStudio(): JSX.Element {
               <div className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-panel-2 text-fg-mute">
                 <Images size={20} />
               </div>
-              <p className="mt-3 text-[13px] font-medium text-fg">把谱图拖进来</p>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-fg-mute">
+              <p className="mt-3 text-[14px] font-medium text-fg">把谱图拖进来</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-fg-mute">
                 支持 PNG / JPEG / WebP / BMP / GIF，一次最多 50 张。
                 也可以从文件选择器导入。
               </p>
@@ -282,7 +282,7 @@ export function ImageToPdfStudio(): JSX.Element {
                 type="button"
                 onClick={() => void handlePick()}
                 disabled={importing}
-                className="mt-4 flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
+                className="mt-4 flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[12px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
               >
                 {importing ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
                 选择图片
@@ -309,7 +309,7 @@ export function ImageToPdfStudio(): JSX.Element {
         )}
       </div>
 
-      <footer className="flex h-8 shrink-0 items-center justify-between border-t border-line px-4 text-[10px] text-fg-mute">
+      <footer className="flex h-8 shrink-0 items-center justify-between border-t border-line px-4 text-[11px] text-fg-mute">
         <span className="flex items-center gap-1.5">
           <Images size={11} />
           {items.length === 0 ? '等待导入谱图' : `${items.length} 张图片 · 约 ${items.length} 页`}
@@ -319,7 +319,7 @@ export function ImageToPdfStudio(): JSX.Element {
 
       {dragActive && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-ink/70 backdrop-blur-sm">
-          <div className="flex items-center gap-2 rounded-xl border border-accent/40 bg-panel px-4 py-3 text-[12px] text-accent">
+          <div className="flex items-center gap-2 rounded-xl border border-accent/40 bg-panel px-4 py-3 text-[13px] text-accent">
             <Upload size={16} />
             松开鼠标导入图片
           </div>
@@ -336,8 +336,8 @@ export function ImageToPdfStudio(): JSX.Element {
           />
           <div className="relative flex max-h-full max-w-full flex-col overflow-hidden rounded-xl border border-line bg-panel">
             <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
-              <span className="truncate text-[11.5px] text-fg">{previewItem.fileName}</span>
-              <span className="text-[10px] text-fg-mute">{formatBytes(previewItem.size)}</span>
+              <span className="truncate text-[12.5px] text-fg">{previewItem.fileName}</span>
+              <span className="text-[11px] text-fg-mute">{formatBytes(previewItem.size)}</span>
               <button
                 type="button"
                 aria-label="关闭"

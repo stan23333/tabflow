@@ -12,7 +12,7 @@ import { useLibraryStore } from '@/store/useLibraryStore'
 const KEY_OPTIONS = ['C', 'G', 'D', 'A', 'E', 'F', 'Am', 'Em', 'Dm', 'Bm']
 
 const fieldClass =
-  'w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg outline-none transition-colors placeholder:text-fg-mute focus:border-accent/40'
+  'w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-mute focus:border-accent/40'
 
 export function NewSongModal(): JSX.Element | null {
   const open = useLibraryStore((state) => state.newSongOpen)
@@ -90,14 +90,14 @@ export function NewSongModal(): JSX.Element | null {
         className="absolute inset-0 cursor-default bg-black/55"
       />
 
-      <div className="relative w-[480px] overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
+      <div className="relative w-[500px] overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header className="flex items-start gap-3 border-b border-line px-5 py-4">
           <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent-soft/60 text-accent">
             <FilePlus2 size={15} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-fg-mute">ChordPro 工坊</p>
-            <h2 className="mt-0.5 text-[15px] font-semibold text-fg">新建曲谱</h2>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-fg-mute">ChordPro 工坊</p>
+            <h2 className="mt-0.5 text-[16px] font-semibold text-fg">新建曲谱</h2>
           </div>
           <button
             type="button"
@@ -112,7 +112,7 @@ export function NewSongModal(): JSX.Element | null {
         <div className="space-y-3.5 px-5 py-4">
           <div className="grid grid-cols-[1fr_1fr] gap-3">
             <label className="block">
-              <span className="mb-1 block text-[10.5px] text-fg-mute">曲名</span>
+              <span className="mb-1 block text-[11.5px] text-fg-mute">曲名</span>
               <input
                 autoFocus
                 value={title}
@@ -125,7 +125,7 @@ export function NewSongModal(): JSX.Element | null {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[10.5px] text-fg-mute">歌手（可选）</span>
+              <span className="mb-1 block text-[11.5px] text-fg-mute">歌手（可选）</span>
               <input
                 value={artist}
                 onChange={(event) => setArtist(event.target.value)}
@@ -136,7 +136,7 @@ export function NewSongModal(): JSX.Element | null {
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-[10.5px] text-fg-mute">原调</span>
+            <span className="mb-1 block text-[11.5px] text-fg-mute">原调</span>
             <select
               value={key}
               onChange={(event) => setKey(event.target.value)}
@@ -151,7 +151,7 @@ export function NewSongModal(): JSX.Element | null {
           </label>
 
           <div>
-            <span className="mb-1 block text-[10.5px] text-fg-mute">起始模板</span>
+            <span className="mb-1 block text-[11.5px] text-fg-mute">起始模板</span>
             <div className="space-y-1.5">
               {TEMPLATE_OPTIONS.map((option) => (
                 <button
@@ -174,20 +174,20 @@ export function NewSongModal(): JSX.Element | null {
                     {template === option.value && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[11.5px] text-fg">{option.label}</span>
-                    <span className="block text-[10px] text-fg-mute">{option.description}</span>
+                    <span className="block text-[12.5px] text-fg">{option.label}</span>
+                    <span className="block text-[11px] text-fg-mute">{option.description}</span>
                   </span>
                 </button>
               ))}
             </div>
           </div>
 
-          <p className="rounded-lg border border-line/80 bg-panel-2/40 px-3 py-2 text-[10px] leading-relaxed text-fg-mute">
+          <p className="rounded-lg border border-line/80 bg-panel-2/40 px-3 py-2 text-[11px] leading-relaxed text-fg-mute">
             下一步会打开系统保存对话框并写好文件；保存到曲库目录内会自动入库，创建后直接进入工坊编辑。
           </p>
 
           {error && (
-            <p className="flex items-start gap-1.5 rounded-lg border border-danger/25 bg-danger/10 px-3 py-2 text-[10.5px] leading-relaxed text-danger">
+            <p className="flex items-start gap-1.5 rounded-lg border border-danger/25 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger">
               <TriangleAlert size={12} className="mt-px shrink-0" />
               <span className="break-all">{error}</span>
             </p>
@@ -198,7 +198,7 @@ export function NewSongModal(): JSX.Element | null {
           <button
             type="button"
             onClick={closeNewSong}
-            className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-[11px] text-fg-dim transition-colors hover:text-fg"
+            className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-[12px] text-fg-dim transition-colors hover:text-fg"
           >
             取消
           </button>
@@ -206,7 +206,7 @@ export function NewSongModal(): JSX.Element | null {
             type="button"
             onClick={() => void submit()}
             disabled={creating}
-            className="flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-1.5 text-[11px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
+            className="flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-1.5 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
             {creating ? <Loader2 size={12} className="animate-spin" /> : <FilePlus2 size={12} />}
             {creating ? '创建中…' : '选择位置并创建'}

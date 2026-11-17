@@ -101,19 +101,19 @@ export function ChordProReader({
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4">
-        <span className="text-[10px] uppercase tracking-[0.12em] text-fg-mute">移调</span>
+        <span className="text-[11px] uppercase tracking-[0.12em] text-fg-mute">移调</span>
 
         <button
           type="button"
           aria-label="降半音"
           onClick={() => changeTranspose(-1)}
           disabled={transpose <= MIN_TRANSPOSE}
-          className="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
+          className="grid h-8 w-8 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
         >
           <Minus size={12} />
         </button>
 
-        <span className="w-10 text-center text-[11px] tabular-nums text-fg">
+        <span className="w-10 text-center text-[12px] tabular-nums text-fg">
           {transpose > 0 ? `+${transpose}` : transpose}
         </span>
 
@@ -122,7 +122,7 @@ export function ChordProReader({
           aria-label="升半音"
           onClick={() => changeTranspose(1)}
           disabled={transpose >= MAX_TRANSPOSE}
-          className="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
+          className="grid h-8 w-8 place-items-center rounded-md border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
         >
           <Plus size={12} />
         </button>
@@ -131,14 +131,14 @@ export function ChordProReader({
           type="button"
           onClick={() => setTranspose(0)}
           disabled={transpose === 0}
-          className="flex h-7 items-center gap-1 rounded-md border border-line bg-panel-2 px-2 text-[11px] text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
+          className="flex h-8 items-center gap-1 rounded-md border border-line bg-panel-2 px-2 text-[12px] text-fg-dim transition-colors hover:text-fg disabled:opacity-35"
         >
           <RotateCcw size={11} />
           重置
         </button>
 
         {(keyInfo.current || sectionKeys.length > 0) && (
-          <span className="ml-1 rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-fg-dim">
+          <span className="ml-1 rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[11px] text-fg-dim">
             当前调{' '}
             <span className="font-mono text-accent">
               {[keyInfo.current, ...sectionKeys].filter(Boolean).join(' → ')}
@@ -148,7 +148,7 @@ export function ChordProReader({
         )}
 
         {song.capo > 0 && (
-          <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-fg-dim">
+          <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[11px] text-fg-dim">
             Capo {song.capo}
           </span>
         )}
@@ -161,8 +161,8 @@ export function ChordProReader({
               onClick={() => changeLayout(option)}
               className={
                 layout === option
-                  ? 'rounded px-2 py-[3px] text-[10.5px] bg-panel-3 text-fg'
-                  : 'rounded px-2 py-[3px] text-[10.5px] text-fg-mute transition-colors hover:text-fg'
+                  ? 'rounded px-2 py-[3px] text-[11.5px] bg-panel-3 text-fg'
+                  : 'rounded px-2 py-[3px] text-[11.5px] text-fg-mute transition-colors hover:text-fg'
               }
             >
               {option === 'a4' ? 'A4 版式' : '紧凑'}
@@ -173,21 +173,21 @@ export function ChordProReader({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading && (
-          <div className="flex h-full items-center justify-center gap-2 text-[11px] text-fg-mute">
+          <div className="flex h-full items-center justify-center gap-2 text-[12px] text-fg-mute">
             <Loader2 size={13} className="animate-spin" />
             正在读取曲谱…
           </div>
         )}
 
         {!loading && error && (
-          <div className="mx-auto mt-10 flex max-w-[420px] items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-[11px] leading-relaxed text-danger">
+          <div className="mx-auto mt-10 flex max-w-[460px] items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-[12px] leading-relaxed text-danger">
             <TriangleAlert size={13} className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}
 
         {!loading && !error && source === null && (
-          <p className="px-6 py-10 text-center text-[11px] text-fg-mute">没有可预览的内容。</p>
+          <p className="px-6 py-10 text-center text-[12px] text-fg-mute">没有可预览的内容。</p>
         )}
 
         {!loading && !error && source !== null && layout === 'a4' && (
@@ -195,8 +195,8 @@ export function ChordProReader({
         )}
 
         {!loading && !error && source !== null && layout === 'compact' && (
-          <div className="mx-auto w-full max-w-[780px] px-7 py-6">
-            <div className="mb-2.5 flex items-center gap-1.5 text-[10px] text-fg-mute">
+          <div className="mx-auto w-full max-w-[820px] px-7 py-6">
+            <div className="mb-2.5 flex items-center gap-1.5 text-[11px] text-fg-mute">
               <Sparkles size={10} className="text-accent/70" />
               ChordPro 阅读预览
             </div>

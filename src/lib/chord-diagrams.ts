@@ -175,6 +175,7 @@ export function renderChordDiagram(
         stringColor: theme === 'dark' ? '#5a6270' : '#b0a99c',
         fretLabelFormat: FretLabelFormat.NUMBER,
         fretLabelPosition: FretLabelPosition.LEFT,
+        fretLabelFontSize: 64,
         emptyStringIndicatorSize: 0.8,
         fingerSize: 0.7
       })
@@ -264,7 +265,7 @@ export function renderChordDiagram(
               'font-family',
               'Arial, "Helvetica Neue", Helvetica, sans-serif'
             )
-            label.setAttribute('font-size', '34')
+            label.setAttribute('font-size', '52')
             label.setAttribute('fill', theme === 'dark' ? '#c9ccd6' : '#3c434f')
             label.setAttribute('class', 'barre-fret-label')
             label.textContent = String(absoluteFret)

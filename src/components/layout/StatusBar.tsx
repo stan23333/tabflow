@@ -20,7 +20,7 @@ export function StatusBar(): JSX.Element {
     : 0
 
   return (
-    <footer className="flex h-[26px] shrink-0 items-center gap-3 border-t border-line bg-ink px-3 text-[10px] text-fg-mute">
+    <footer className="flex h-[28px] shrink-0 items-center gap-3 border-t border-line bg-ink px-3 text-[11px] text-fg-mute">
       {activePractice ? (
         <button
           type="button"

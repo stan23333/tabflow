@@ -319,19 +319,19 @@ export function ChordProStudio(): JSX.Element {
   if (!song) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-ink">
-        <p className="text-[13px] text-fg-dim">还没有可编辑的 ChordPro 曲谱</p>
+        <p className="text-[14px] text-fg-dim">还没有可编辑的 ChordPro 曲谱</p>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={openNewSong}
-            className="rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[11px] text-accent hover:bg-accent-soft"
+            className="rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[12px] text-accent hover:bg-accent-soft"
           >
             新建曲谱
           </button>
           <button
             type="button"
             onClick={closeStudio}
-            className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-[11px] text-fg-dim hover:text-fg"
+            className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-[12px] text-fg-dim hover:text-fg"
           >
             返回曲库
           </button>
@@ -342,7 +342,7 @@ export function ChordProStudio(): JSX.Element {
 
   return (
     <div className="flex h-full min-w-0 flex-col bg-ink">
-      <header className="flex h-[54px] shrink-0 items-center gap-2 border-b border-line px-4">
+      <header className="flex h-[56px] shrink-0 items-center gap-2 border-b border-line px-4">
         <button
           type="button"
           aria-label="返回曲库"
@@ -354,10 +354,10 @@ export function ChordProStudio(): JSX.Element {
 
         <div className="ml-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="truncate text-[14px] font-semibold text-fg">{song.title}</h1>
+            <h1 className="truncate text-[15px] font-semibold text-fg">{song.title}</h1>
             {dirty && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="未保存" />}
           </div>
-          <p className="truncate text-[10px] text-fg-mute">{songMetaLine(song)}</p>
+          <p className="truncate text-[11px] text-fg-mute">{songMetaLine(song)}</p>
         </div>
 
         <div className="mx-2 h-5 w-px bg-line" />
@@ -368,11 +368,11 @@ export function ChordProStudio(): JSX.Element {
             aria-label="降半音"
             onClick={() => setTranspose((value) => Math.max(MIN_TRANSPOSE, value - 1))}
             disabled={transpose <= MIN_TRANSPOSE}
-            className="grid h-6 w-6 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
+            className="grid h-7 w-7 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
           >
             <Minus size={12} />
           </button>
-          <span className="w-9 text-center font-mono text-[11px] tabular-nums text-fg">
+          <span className="w-9 text-center font-mono text-[12px] tabular-nums text-fg">
             {transpose > 0 ? `+${transpose}` : transpose}
           </span>
           <button
@@ -380,7 +380,7 @@ export function ChordProStudio(): JSX.Element {
             aria-label="升半音"
             onClick={() => setTranspose((value) => Math.min(MAX_TRANSPOSE, value + 1))}
             disabled={transpose >= MAX_TRANSPOSE}
-            className="grid h-6 w-6 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
+            className="grid h-7 w-7 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
           >
             <Plus size={12} />
           </button>
@@ -389,7 +389,7 @@ export function ChordProStudio(): JSX.Element {
             aria-label="重置移调"
             onClick={() => setTranspose(0)}
             disabled={transpose === 0}
-            className="grid h-6 w-6 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
+            className="grid h-7 w-7 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
           >
             <RotateCcw size={11} />
           </button>
@@ -402,7 +402,7 @@ export function ChordProStudio(): JSX.Element {
             title="撤销（Ctrl/Cmd + Z）"
             onClick={undo}
             disabled={!canUndo}
-            className="grid h-6 w-6 place-items-center rounded border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-30"
+            className="grid h-7 w-7 place-items-center rounded border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-30"
           >
             <Undo2 size={12} />
           </button>
@@ -412,20 +412,20 @@ export function ChordProStudio(): JSX.Element {
             title="重做（Ctrl/Cmd + Shift + Z）"
             onClick={redo}
             disabled={!canRedo}
-            className="grid h-6 w-6 place-items-center rounded border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-30"
+            className="grid h-7 w-7 place-items-center rounded border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-30"
           >
             <Redo2 size={12} />
           </button>
         </div>
 
         {currentKey && (
-          <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-fg-dim">
+          <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[11px] text-fg-dim">
             当前调 <span className="font-mono text-accent">{currentKey}</span>
             {transpose !== 0 && originalKey ? `（原调 ${originalKey}）` : ''}
           </span>
         )}
         {song.capo > 0 && (
-          <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[10px] text-fg-dim">
+          <span className="rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[11px] text-fg-dim">
             Capo {song.capo}
           </span>
         )}
@@ -435,7 +435,7 @@ export function ChordProStudio(): JSX.Element {
             type="button"
             onClick={() => void handleSave()}
             disabled={saving || loading}
-            className="flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/70 px-2.5 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/70 px-2.5 py-1.5 text-[12px] text-accent transition-colors hover:bg-accent-soft disabled:opacity-40"
           >
             {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
             保存
@@ -444,7 +444,7 @@ export function ChordProStudio(): JSX.Element {
             type="button"
             onClick={() => void handleSaveAs()}
             disabled={saving || loading}
-            className="rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
+            className="rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
           >
             另存为
           </button>
@@ -452,7 +452,7 @@ export function ChordProStudio(): JSX.Element {
             type="button"
             onClick={() => void handleExport()}
             disabled={exporting || loading}
-            className="flex items-center gap-1 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
           >
             {exporting ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />}
             导出 PDF
@@ -463,7 +463,7 @@ export function ChordProStudio(): JSX.Element {
       {status && (
         <div
           className={cn(
-            'flex shrink-0 items-center gap-2 border-b px-4 py-1.5 text-[10.5px]',
+            'flex shrink-0 items-center gap-2 border-b px-4 py-1.5 text-[11.5px]',
             status.kind === 'ok'
               ? 'border-ok/20 bg-ok/10 text-ok'
               : 'border-danger/25 bg-danger/10 text-danger'
@@ -481,7 +481,7 @@ export function ChordProStudio(): JSX.Element {
           <div className="flex min-h-0 flex-1">
             <div
               ref={lineNumbersRef}
-              className="w-11 shrink-0 overflow-hidden border-r border-line/70 bg-panel-2/30 py-3 text-right font-mono text-[11px] leading-[22px] text-fg-mute"
+              className="w-12 shrink-0 overflow-hidden border-r border-line/70 bg-panel-2/30 py-3 text-right font-mono text-[12px] leading-[22px] text-fg-mute"
             >
               {Array.from({ length: lineCount }, (_, index) => (
                 <div key={index} className="pr-2">
@@ -528,11 +528,11 @@ export function ChordProStudio(): JSX.Element {
               spellCheck={false}
               wrap="off"
               disabled={loading || Boolean(loadError)}
-              className="min-h-0 min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-panel px-3 py-3 font-mono text-[12px] leading-[22px] text-fg caret-accent outline-none disabled:opacity-60"
+              className="min-h-0 min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-panel px-3 py-3 font-mono text-[13px] leading-[22px] text-fg caret-accent outline-none disabled:opacity-60"
             />
           </div>
 
-          <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[10px] text-fg-mute">
+          <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[11px] text-fg-mute">
             <span>{lineCount} 行 · {chordNames.length} 个和弦</span>
             <span>移调只影响预览与导出，保存写入原始内容</span>
           </div>
@@ -545,14 +545,14 @@ export function ChordProStudio(): JSX.Element {
 
           <div className="min-h-0 flex-1 overflow-y-auto">
             {loading && (
-              <div className="flex h-full items-center justify-center gap-2 text-[11px] text-fg-mute">
+              <div className="flex h-full items-center justify-center gap-2 text-[12px] text-fg-mute">
                 <Loader2 size={14} className="animate-spin text-accent" />
                 正在读取曲谱…
               </div>
             )}
 
             {!loading && loadError && (
-              <div className="mx-auto mt-12 max-w-[420px] rounded-xl border border-danger/25 bg-danger/10 p-4 text-[11px] text-danger">
+              <div className="mx-auto mt-12 max-w-[420px] rounded-xl border border-danger/25 bg-danger/10 p-4 text-[12px] text-danger">
                 <div className="flex items-center gap-2">
                   <TriangleAlert size={13} />
                   无法打开这首曲谱
