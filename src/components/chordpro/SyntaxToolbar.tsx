@@ -31,6 +31,7 @@ export function SyntaxToolbar({
         <button
           key={snippet.label}
           type="button"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onInsert(snippet.before, snippet.after ?? '')}
           className="flex items-center gap-1 rounded-md border border-line bg-panel-2 px-1.5 py-[3px] text-[10.5px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
         >

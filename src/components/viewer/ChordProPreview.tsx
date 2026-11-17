@@ -9,10 +9,12 @@ interface ChordNode {
 type Block =
   | { kind: 'blank' }
   | { kind: 'comment'; text: string }
+  | { kind: 'modulation'; text: string }
   | { kind: 'lyric'; nodes: ChordNode[] }
 
 const DIRECTIVE_PATTERN = /^\{\s*([a-zA-Z_]+)\s*:\s*([^}]*)\}\s*$/
 const COMMENT_KEYS = new Set(['comment', 'c', 'section', 'start_of_verse', 'start_of_chorus'])
+const KEY_KEYS = new Set(['key', 'new_key', 'newkey'])
 
 function parseChordLine(line: string): ChordNode[] {
   const re = /\[([^\]]*)\]/g
@@ -34,6 +36,7 @@ function parseChordLine(line: string): ChordNode[] {
 
 export function parseChordProPreview(source: string): Block[] {
   const blocks: Block[] = []
+  let sawChord = false
 
   for (const rawLine of source.split(/\r?\n/)) {
     const line = rawLine.replace(/\s+$/, '')
@@ -47,32 +50,72 @@ export function parseChordProPreview(source: string): Block[] {
     const directive = line.match(DIRECTIVE_PATTERN)
     if (directive) {
       const key = directive[1].toLowerCase()
-      if (COMMENT_KEYS.has(key) && directive[2].trim()) {
-        blocks.push({ kind: 'comment', text: directive[2].trim() })
+      const value = directive[2].trim()
+      if (COMMENT_KEYS.has(key) && value) {
+        blocks.push({ kind: 'comment', text: value })
+        continue
+      }
+      // 曲中调性变化：第一个 {key} 是元数据，出现在和弦之后才是转调标记。
+      if (KEY_KEYS.has(key) && value && sawChord) {
+        blocks.push({ kind: 'modulation', text: value })
       }
       continue
     }
 
-    blocks.push({ kind: 'lyric', nodes: parseChordLine(line) })
+    const nodes = parseChordLine(line)
+    if (nodes.some((node) => node.chord)) sawChord = true
+    blocks.push({ kind: 'lyric', nodes })
   }
 
   return blocks
 }
 
-export function ChordProPreview({ source }: { source: string }): JSX.Element {
+export function ChordProPreview({
+  source,
+  variant = 'compact'
+}: {
+  source: string
+  variant?: 'compact' | 'paper'
+}): JSX.Element {
   const blocks = useMemo(() => parseChordProPreview(source), [source])
+  const paper = variant === 'paper'
 
   return (
-    <div className="space-y-[9px]">
+    <div className={paper ? 'space-y-[11px]' : 'space-y-[9px]'}>
       {blocks.map((block, blockIndex) => {
         if (block.kind === 'blank') {
-          return <div key={blockIndex} className="h-2" />
+          return <div key={blockIndex} className={paper ? 'h-2.5' : 'h-2'} />
         }
 
         if (block.kind === 'comment') {
           return (
-            <div key={blockIndex} className="pt-2 text-[11px] tracking-wide text-accent/85">
+            <div
+              key={blockIndex}
+              className={
+                paper
+                  ? 'pt-3 text-[12px] tracking-wide text-accent'
+                  : 'pt-2 text-[11px] tracking-wide text-accent/85'
+              }
+            >
               {block.text}
+            </div>
+          )
+        }
+
+        if (block.kind === 'modulation') {
+          return (
+            <div key={blockIndex} className="flex items-center gap-3 py-1.5">
+              <span className="h-px flex-1 bg-line" />
+              <span
+                className={
+                  paper
+                    ? 'font-mono text-[11px] tracking-wide text-accent'
+                    : 'font-mono text-[10px] tracking-wide text-accent/85'
+                }
+              >
+                转调 → {block.text}
+              </span>
+              <span className="h-px flex-1 bg-line" />
             </div>
           )
         }
@@ -81,11 +124,25 @@ export function ChordProPreview({ source }: { source: string }): JSX.Element {
         const chordOnly = block.nodes.every((node) => node.text.trim() === '')
         if (chordOnly) {
           return (
-            <div key={blockIndex} className="flex flex-wrap items-center gap-x-2.5 py-px">
+            <div
+              key={blockIndex}
+              className={
+                paper
+                  ? 'flex flex-wrap items-center gap-x-3 py-0.5'
+                  : 'flex flex-wrap items-center gap-x-2.5 py-px'
+              }
+            >
               {block.nodes
                 .filter((node) => node.chord)
                 .map((node, nodeIndex) => (
-                  <span key={nodeIndex} className="font-mono text-[11px] font-medium text-accent">
+                  <span
+                    key={nodeIndex}
+                    className={
+                      paper
+                        ? 'font-mono text-[12px] font-medium text-accent'
+                        : 'font-mono text-[11px] font-medium text-accent'
+                    }
+                  >
                     {node.chord}
                   </span>
                 ))}
@@ -97,10 +154,22 @@ export function ChordProPreview({ source }: { source: string }): JSX.Element {
           <div key={blockIndex} className="flex flex-wrap items-end">
             {block.nodes.map((node, nodeIndex) => (
               <span key={nodeIndex} className="inline-flex flex-col">
-                <span className="h-[17px] whitespace-pre pr-1.5 font-mono text-[11px] font-medium leading-[17px] text-accent">
+                <span
+                  className={
+                    paper
+                      ? 'h-[19px] whitespace-pre pr-1.5 font-mono text-[11.5px] font-medium leading-[19px] text-accent'
+                      : 'h-[17px] whitespace-pre pr-1.5 font-mono text-[11px] font-medium leading-[17px] text-accent'
+                  }
+                >
                   {node.chord || '\u00A0'}
                 </span>
-                <span className="whitespace-pre pr-1.5 text-[14px] leading-[22px] text-fg">
+                <span
+                  className={
+                    paper
+                      ? 'whitespace-pre pr-1.5 text-[15px] leading-[26px] text-fg'
+                      : 'whitespace-pre pr-1.5 text-[14px] leading-[22px] text-fg'
+                  }
+                >
                   {node.text || (node.chord ? '\u00A0' : '')}
                 </span>
               </span>

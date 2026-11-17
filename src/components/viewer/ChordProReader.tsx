@@ -1,12 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { JSX } from 'react'
 import { ChordProFormatter, ChordProParser, Key } from 'chordsheetjs'
-import { ArrowUpRight, Loader2, Minus, Plus, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
+import { Loader2, Minus, Plus, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
+import { ChordProPaper } from '@/components/viewer/ChordProPaper'
 import { ChordProPreview } from '@/components/viewer/ChordProPreview'
 import type { Song } from '@/types/song'
 
 const MIN_TRANSPOSE = -11
 const MAX_TRANSPOSE = 11
+const LAYOUT_KEY = 'tabflow.chordpro.layout'
+
+type ReaderLayout = 'a4' | 'compact'
+
+function readLayout(): ReaderLayout {
+  try {
+    return window.localStorage.getItem(LAYOUT_KEY) === 'compact' ? 'compact' : 'a4'
+  } catch {
+    return 'a4'
+  }
+}
 
 export function ChordProReader({
   song,
@@ -20,6 +32,16 @@ export function ChordProReader({
   error: string | null
 }): JSX.Element {
   const [transpose, setTranspose] = useState(0)
+  const [layout, setLayout] = useState<ReaderLayout>(readLayout)
+
+  const changeLayout = (next: ReaderLayout): void => {
+    setLayout(next)
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, next)
+    } catch {
+      // 忽略：布局只在本会话生效。
+    }
+  }
 
   useEffect(() => {
     setTranspose(0)
@@ -113,44 +135,58 @@ export function ChordProReader({
           </span>
         )}
 
-        <span className="ml-auto hidden items-center gap-1 text-[10px] text-fg-mute sm:flex">
-          实时移调，不改源文件
-          <ArrowUpRight size={10} />
+        <span className="ml-auto flex items-center gap-1 rounded-md border border-line bg-panel p-0.5">
+          {(['a4', 'compact'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => changeLayout(option)}
+              className={
+                layout === option
+                  ? 'rounded px-2 py-[3px] text-[10.5px] bg-panel-3 text-fg'
+                  : 'rounded px-2 py-[3px] text-[10.5px] text-fg-mute transition-colors hover:text-fg'
+              }
+            >
+              {option === 'a4' ? 'A4 版式' : '紧凑'}
+            </button>
+          ))}
         </span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[780px] px-7 py-6">
-          <div className="mb-2.5 flex items-center justify-between text-[10px] text-fg-mute">
-            <span className="flex items-center gap-1.5">
+        {loading && (
+          <div className="flex h-full items-center justify-center gap-2 text-[11px] text-fg-mute">
+            <Loader2 size={13} className="animate-spin" />
+            正在读取曲谱…
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="mx-auto mt-10 flex max-w-[420px] items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-[11px] leading-relaxed text-danger">
+            <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && source === null && (
+          <p className="px-6 py-10 text-center text-[11px] text-fg-mute">没有可预览的内容。</p>
+        )}
+
+        {!loading && !error && source !== null && layout === 'a4' && (
+          <ChordProPaper song={song} source={displaySource} />
+        )}
+
+        {!loading && !error && source !== null && layout === 'compact' && (
+          <div className="mx-auto w-full max-w-[780px] px-7 py-6">
+            <div className="mb-2.5 flex items-center gap-1.5 text-[10px] text-fg-mute">
               <Sparkles size={10} className="text-accent/70" />
               ChordPro 阅读预览
-            </span>
-            <span>指法图与 A4 导出在「在工坊编辑」里</span>
+            </div>
+            <div className="rounded-xl border border-line bg-paper px-7 py-6 shadow-[0_18px_40px_-28px_var(--shadow-strong)]">
+              <ChordProPreview source={displaySource} />
+            </div>
           </div>
-
-          <div className="rounded-xl border border-line bg-paper px-7 py-6 shadow-[0_18px_40px_-28px_var(--shadow-strong)]">
-            {loading && (
-              <div className="flex items-center gap-2 py-8 text-[11px] text-fg-mute">
-                <Loader2 size={13} className="animate-spin" />
-                正在读取曲谱…
-              </div>
-            )}
-
-            {!loading && error && (
-              <div className="flex items-start gap-2 py-6 text-[11px] leading-relaxed text-danger">
-                <TriangleAlert size={13} className="mt-0.5 shrink-0" />
-                {error}
-              </div>
-            )}
-
-            {!loading && !error && source !== null && <ChordProPreview source={displaySource} />}
-
-            {!loading && !error && source === null && (
-              <p className="py-6 text-[11px] text-fg-mute">没有可预览的内容。</p>
-            )}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   )

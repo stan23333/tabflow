@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { JSX } from 'react'
 import {
   ArrowLeft,
@@ -61,6 +61,8 @@ export function ChordProStudio(): JSX.Element {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const lineNumbersRef = useRef<HTMLDivElement>(null)
+  const selectionRef = useRef({ start: 0, end: 0 })
+  const pendingSelectionRef = useRef<{ start: number; end: number; scrollTop: number } | null>(null)
   const savedDraftRef = useRef('')
   const historyRef = useRef<{ past: string[]; future: string[]; lastAt: number }>({
     past: [],
@@ -121,6 +123,19 @@ export function ChordProStudio(): JSX.Element {
   const chordNames = useMemo(() => extractChordNames(displaySource, 24), [displaySource])
   const lineCount = Math.max(1, draft.split('\n').length)
 
+  // 受控 textarea 更新 value 后浏览器会把光标丢到末尾；在提交后、绘制前恢复。
+  useLayoutEffect(() => {
+    const pending = pendingSelectionRef.current
+    if (!pending) return
+    const textarea = textareaRef.current
+    if (!textarea) return
+    pendingSelectionRef.current = null
+    if (document.activeElement !== textarea) textarea.focus({ preventScroll: true })
+    textarea.setSelectionRange(pending.start, pending.end)
+    textarea.scrollTop = pending.scrollTop
+    if (lineNumbersRef.current) lineNumbersRef.current.scrollTop = pending.scrollTop
+  }, [draft])
+
   /** 连续输入 500ms 内合并为一步撤销；工具栏插入等动作单独成步。 */
   const recordHistory = (previous: string, coalesce = true): void => {
     const history = historyRef.current
@@ -140,8 +155,17 @@ export function ChordProStudio(): JSX.Element {
     const previous = history.past.pop()
     if (previous === undefined) return
 
+    const textarea = textareaRef.current
+    const caret = textarea ? textarea.selectionStart : previous.length
+    const scrollTop = textarea ? textarea.scrollTop : 0
+
     history.future.push(draft)
     history.lastAt = 0
+    pendingSelectionRef.current = {
+      start: Math.min(caret, previous.length),
+      end: Math.min(caret, previous.length),
+      scrollTop
+    }
     setDraft(previous)
     setDirty(previous !== savedDraftRef.current)
     setCanUndo(history.past.length > 0)
@@ -153,8 +177,17 @@ export function ChordProStudio(): JSX.Element {
     const next = history.future.pop()
     if (next === undefined) return
 
+    const textarea = textareaRef.current
+    const caret = textarea ? textarea.selectionStart : next.length
+    const scrollTop = textarea ? textarea.scrollTop : 0
+
     history.past.push(draft)
     history.lastAt = 0
+    pendingSelectionRef.current = {
+      start: Math.min(caret, next.length),
+      end: Math.min(caret, next.length),
+      scrollTop
+    }
     setDraft(next)
     setDirty(next !== savedDraftRef.current)
     setCanUndo(true)
@@ -166,22 +199,35 @@ export function ChordProStudio(): JSX.Element {
     closeStudio()
   }
 
+  const rememberSelection = (): void => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+    selectionRef.current = { start: textarea.selectionStart, end: textarea.selectionEnd }
+  }
+
   const insertSnippet = (before: string, after: string): void => {
     const textarea = textareaRef.current
     if (!textarea) return
 
-    const start = textarea.selectionStart
-    const end = textarea.selectionEnd
-    const selected = draft.slice(start, end)
-    const next = `${draft.slice(0, start)}${before}${selected}${after}${draft.slice(end)}`
+    // 以 DOM 里的最新内容为准；失去焦点时用上一次记录的选区，避免插到开头。
+    const value = textarea.value
+    const focused = document.activeElement === textarea
+    const rawStart = focused ? textarea.selectionStart : selectionRef.current.start
+    const rawEnd = focused ? textarea.selectionEnd : selectionRef.current.end
+    const start = Math.min(Math.max(0, rawStart), value.length)
+    const end = Math.min(Math.max(start, rawEnd), value.length)
+    const selected = value.slice(start, end)
+    const next = `${value.slice(0, start)}${before}${selected}${after}${value.slice(end)}`
+    const caretStart = start + before.length
+    const caretEnd = caretStart + selected.length
+    const scrollTop = textarea.scrollTop
 
-    recordHistory(draft, false)
+    recordHistory(value, false)
     setDraft(next)
-    setDirty(true)
-    window.requestAnimationFrame(() => {
-      textarea.focus()
-      textarea.setSelectionRange(start + before.length, start + before.length + selected.length)
-    })
+    setDirty(next !== savedDraftRef.current)
+    selectionRef.current = { start: caretStart, end: caretEnd }
+    // 提交后由 layout effect 恢复光标与滚动位置，避免光标聚焦把整页带走。
+    pendingSelectionRef.current = { start: caretStart, end: caretEnd, scrollTop }
   }
 
   const confirmTranspose = (): boolean => {
@@ -458,6 +504,9 @@ export function ChordProStudio(): JSX.Element {
                   lineNumbersRef.current.scrollTop = event.currentTarget.scrollTop
                 }
               }}
+              onSelect={rememberSelection}
+              onClick={rememberSelection}
+              onBlur={rememberSelection}
               onKeyDown={(event) => {
                 const withModifier = event.metaKey || event.ctrlKey
                 if (withModifier && event.key.toLowerCase() === 'z') {
@@ -479,7 +528,7 @@ export function ChordProStudio(): JSX.Element {
               spellCheck={false}
               wrap="off"
               disabled={loading || Boolean(loadError)}
-              className="min-h-0 min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-panel px-3 py-3 font-mono text-[12px] leading-[22px] text-fg outline-none disabled:opacity-60"
+              className="min-h-0 min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-panel px-3 py-3 font-mono text-[12px] leading-[22px] text-fg caret-accent outline-none disabled:opacity-60"
             />
           </div>
 

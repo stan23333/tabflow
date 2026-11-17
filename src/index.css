@@ -101,7 +101,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 40%, transparent);
   }
 
   ::-webkit-scrollbar {

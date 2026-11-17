@@ -35,7 +35,7 @@ export function ChordDiagramBar({
           return (
             <div
               key={name}
-              className="flex w-[88px] shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-line-strong/70 bg-panel-2/40 px-2 py-3"
+              className="flex w-[84px] shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong/50 px-2 py-3"
             >
               <Music2 size={14} className="text-fg-mute" />
               <span className="mt-1 font-mono text-[11px] text-fg-dim">{name}</span>
@@ -56,12 +56,12 @@ export function ChordDiagramBar({
             }
             title={diagram.positionCount > 1 ? '点击切换把位' : name}
             className={cn(
-              'group flex w-[88px] shrink-0 flex-col items-center rounded-lg border border-line bg-panel-2 px-1.5 py-1.5 transition-colors',
-              'hover:border-accent/35 hover:bg-panel-3'
+              'group flex w-[84px] shrink-0 flex-col items-center rounded-xl border border-line/60 px-1 py-1.5 transition-colors',
+              'hover:border-accent/30 hover:bg-panel-2/60'
             )}
           >
             <div
-              className="flex h-[88px] w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto"
+              className="flex h-[84px] w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto"
               dangerouslySetInnerHTML={{ __html: diagram.svg }}
             />
             <span className="mt-0.5 font-mono text-[11px] font-medium text-fg-dim group-hover:text-fg">
