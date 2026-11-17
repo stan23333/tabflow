@@ -9,6 +9,7 @@ files:
   - package.json
 asar: true
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch:
@@ -21,6 +22,7 @@ nsis:
   createDesktopShortcut: always
   shortcutName: TabFlow
 mac:
+  icon: build/icon.icns
   category: public.app-category.music
   target:
     - target: dmg

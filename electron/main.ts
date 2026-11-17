@@ -1,5 +1,6 @@
 import { app, BrowserWindow, nativeTheme, net, protocol, shell } from 'electron'
 import type { BrowserWindowConstructorOptions } from 'electron'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -52,6 +53,7 @@ let mainWindow: BrowserWindow | null = null
 function createWindow(): void {
   const isMac = process.platform === 'darwin'
   const windowBackground = themeWindowBackground(currentResolvedTheme())
+  const windowIcon = join(app.getAppPath(), 'build/icon.png')
 
   const options: BrowserWindowConstructorOptions = {
     width: 1440,
@@ -61,6 +63,7 @@ function createWindow(): void {
     show: false,
     backgroundColor: windowBackground,
     title: 'TabFlow',
+    ...(existsSync(windowIcon) ? { icon: windowIcon } : {}),
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 18, y: 16 } }

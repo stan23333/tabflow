@@ -101,6 +101,7 @@ scripts/                  项目知识快照导出/导入、会话导出
 3. **主进程不要 import 渲染层实现**，只允许 `import type` 共享类型。
 4. **外部链接只允许 http/https**，主窗口拒绝任意导航。
 5. **UI 全中文**；快捷键同时支持 `Cmd`（mac）与 `Ctrl`（Windows），提示文案按平台切换。
+   **字号基准**：正文比原始大 1px（13–14px），辅助 11–12px；和弦卡片保持大 2px（名字 13px、横按数字 52）。新增 UI 不要低于 11px。
 6. **换行符**：所有文本文件保持 **CRLF + UTF-8 无 BOM**（`.gitattributes` 已约束）。
 7. **不擅自提交**：不要执行 `git commit` / `git push`，除非用户明确要求。
 8. **不做假按钮**：未接入的功能要显式标注阶段（如「Phase 2 接入」），不要留点击无反应的控件。
@@ -120,6 +121,8 @@ scripts/                  项目知识快照导出/导入、会话导出
   由 `library:getReadingPosition` / `library:saveReadingPosition` 读写。
 - 工坊保存：`library:writeText` 保留源文件 CRLF/BOM；另存为统一 CRLF、无 BOM，
   目标在曲库内时由 watcher 自动入库。
+- 重命名：曲目走 `library:renameSong`（Song.id 不变，只更新 title / filePath / fileName），
+  文件夹走 `library:renameRoot`（目录改名后重写所有子路径并重启 watcher）；不要在渲染层直接改路径。
 - 图片拼谱：导入的图片路径加入会话级 allowlist（`local-file://` 可读）；
   旋转/编码在渲染层完成，主进程只接收页面字节并用 pdf-lib 合成。
 - 练习记录：SQLite `userData/data/practice.db`，表 `practice_segment`
@@ -141,6 +144,8 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **端口**：renderer dev server 固定 `5174` + `strictPort`，被占用会直接启动失败，不要随便改端口。
 - **electron-vite 产物**：`out/main/index.js`、`out/preload/index.js`、`out/renderer/`；
   `package.json` 的 `main` 指向 `out/main/index.js`，不要改成 `src/`。
+- **图标**：打包图标固定为 `build/icon.ico` / `build/icon.icns`（electron-builder 已显式配置），
+  标题栏使用 `src/assets/app-icon.png`（256 源图，Vite 打包）；换图标时三处一起替换。
 - **CSP**：`index.html` 的 CSP 已允许 `local-file:` 与 dev 的 ws；新增协议/资源类型要同步 CSP。
 - **主题**：切换后要同时更新 `nativeTheme.themeSource`、窗口 `backgroundColor` 和
   Windows `setTitleBarOverlay`（`electron/services/theme.service.ts` 已封装）；
