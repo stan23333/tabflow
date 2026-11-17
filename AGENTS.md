@@ -153,6 +153,7 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **@tombatossals/chords-db**：包名 import 会直接报模块找不到，必须走 `lib/guitar.json`；
   结构为 `chords[根音][suffix].positions[]`（`frets`/`fingers`/`baseFret`/`barres`）。
 - **svguitar**：UMD 自包含，无 svgdom 运行时依赖，但必须有 DOM，只能在 renderer 用。
+- **和弦图尺寸**：没有空弦 / 闷弦标记的横按和弦会少顶部一行（viewBox 400×318），已统一补到 400×369.2；横按条需裁到弦中心，否则会戳出网格。
 - **pdfjs-dist 6**：纯 ESM；worker 用 `import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'`。
 - **PDF 资源**：cmaps / standard_fonts 由 `vite-plugin-static-copy` 复制到 `out/renderer/pdfjs/`；
   生产端用 `app://tabflow/` 加载 renderer，`local-file://` 负责用户 PDF（已开 CORS）。
@@ -160,7 +161,7 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **阅读位置**：恢复时 `scrollHeight` 可能还没算好，直接写会存成 0；用重试 + 页码兜底。
 - **chords-db**：只能导入 `lib/guitar.json`；`chords[根音]` 是**数组**，按 `suffix` 查找；
   `frets` 是相对 `baseFret` 的品格，`-1` 表示闷音。
-- **svguitar**：`fingers` 的弦号 1 = 低音 E，6 = 高音 E；同一 canvas/SVG 重建时直接重新 draw。
+- **svguitar**：`fingers` 的弦号 **1 = 高音 E（最右）**，6 = 低音 E（最左）；chords-db 的 `frets` 数组相反（0 = 低音 E），传参时必须翻转，否则整张图左右镜像。横按条从 `fromString` 向右画，`fromString` 取低音侧（弦号大）。
 - **printToPDF**：工坊导出走主进程隐藏窗口 + 临时 HTML，字体用系统中文栈；
   `preferCSSPageSize` 让 A4 由 CSS `@page` 控制。
 - **图片拖拽**：真实文件用 `webUtils.getPathForFile`；合成 File 取不到路径时退回 blob URL。

@@ -13,12 +13,15 @@ import {
   readTextFile,
   recordOpen,
   refreshLibrary,
+  refreshLibraryRoot,
+  removeLibraryRoot,
   removeSongFromPlaylist,
   renamePlaylist,
   reorderPlaylist,
   saveReadingPosition,
   setFavorite,
   subscribeLibrary,
+  trashSongs,
   updateSong,
   writeTextFile,
   writeTextFileAs
@@ -69,6 +72,23 @@ export function registerLibraryIpc(): void {
   })
 
   ipcMain.handle('library:refresh', (): Promise<LibrarySnapshot> => refreshLibrary())
+
+  ipcMain.handle('library:removeRoot', (_event, rootId: unknown): Promise<LibrarySnapshot> => {
+    return removeLibraryRoot(requireId(rootId, '目录 ID'))
+  })
+
+  ipcMain.handle('library:rescanRoot', (_event, rootId: unknown): Promise<LibrarySnapshot> => {
+    return refreshLibraryRoot(requireId(rootId, '目录 ID'))
+  })
+
+  ipcMain.handle('library:trashSongs', (_event, songIds: unknown) => {
+    if (!Array.isArray(songIds)) throw new Error('曲目列表无效')
+    const ids = songIds.filter(
+      (songId): songId is string => typeof songId === 'string' && songId.trim().length > 0
+    )
+    if (ids.length === 0) throw new Error('没有选择曲目')
+    return trashSongs(ids)
+  })
 
   ipcMain.handle('library:updateSong', (_event, songId: unknown, patch: unknown): Song => {
     return updateSong(requireId(songId, '曲目 ID'), requirePatch(patch))

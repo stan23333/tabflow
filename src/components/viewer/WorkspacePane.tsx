@@ -91,7 +91,7 @@ function WelcomePane(): JSX.Element {
             className="flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
             {scanning ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
-            {scanning ? '正在扫描…' : '绑定我的曲谱文件夹'}
+            {scanning ? '正在扫描…' : '添加曲谱文件夹'}
           </button>
           <button
             type="button"

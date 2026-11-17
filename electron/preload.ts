@@ -9,6 +9,9 @@ const api: TabflowApi = {
     initial: () => ipcRenderer.invoke('library:initial'),
     pickFolder: () => ipcRenderer.invoke('library:pickFolder'),
     refresh: () => ipcRenderer.invoke('library:refresh'),
+    removeRoot: (rootId: string) => ipcRenderer.invoke('library:removeRoot', rootId),
+    rescanRoot: (rootId: string) => ipcRenderer.invoke('library:rescanRoot', rootId),
+    trashSongs: (songIds: string[]) => ipcRenderer.invoke('library:trashSongs', songIds),
     updateSong: (songId: string, patch) => ipcRenderer.invoke('library:updateSong', songId, patch),
     toggleFavorite: (songId: string, favorite: boolean) =>
       ipcRenderer.invoke('library:toggleFavorite', songId, favorite),

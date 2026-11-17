@@ -64,6 +64,7 @@ interface LibraryState {
   view: AppView
   studioSongId: string | null
   newSongOpen: boolean
+  foldersOpen: boolean
   bootstrap: () => Promise<void>
   applySnapshot: (snapshot: LibrarySnapshot) => void
   bindFolder: () => Promise<void>
@@ -90,6 +91,14 @@ interface LibraryState {
   closeStudio: () => void
   openNewSong: () => void
   closeNewSong: () => void
+  openFolders: () => void
+  closeFolders: () => void
+  removeRoot: (rootId: string) => Promise<void>
+  rescanRoot: (rootId: string) => Promise<void>
+  trashSongs: (songIds: string[]) => Promise<{
+    removed: number
+    failed: Array<{ fileName: string; message: string }>
+  }>
   openImg2Pdf: () => void
   closeImg2Pdf: () => void
   clearError: () => void
@@ -182,6 +191,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     view: 'library',
     studioSongId: null,
     newSongOpen: false,
+    foldersOpen: false,
 
     bootstrap: async () => {
       if (bootstrapStarted) return
@@ -397,6 +407,45 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     closeStudio: () => set({ view: 'library' }),
     openNewSong: () => set({ newSongOpen: true }),
     closeNewSong: () => set({ newSongOpen: false }),
+
+    openFolders: () => set({ foldersOpen: true }),
+    closeFolders: () => set({ foldersOpen: false }),
+
+    removeRoot: async (rootId) => {
+      try {
+        const snapshot = await window.api.library.removeRoot(rootId)
+        get().applySnapshot(snapshot)
+      } catch (error) {
+        set({ error: toMessage(error) })
+      }
+    },
+
+    rescanRoot: async (rootId) => {
+      try {
+        const snapshot = await window.api.library.rescanRoot(rootId)
+        get().applySnapshot(snapshot)
+      } catch (error) {
+        set({ error: toMessage(error) })
+      }
+    },
+
+    trashSongs: async (songIds) => {
+      try {
+        const result = await window.api.library.trashSongs(songIds)
+        get().applySnapshot(result.snapshot)
+        if (result.failed.length > 0) {
+          const first = result.failed[0]
+          set({
+            error: `${result.failed.length} 个文件未能移入回收站：${first.fileName}（${first.message}）`
+          })
+        }
+        return { removed: result.removed, failed: result.failed }
+      } catch (error) {
+        const message = toMessage(error)
+        set({ error: message })
+        return { removed: 0, failed: [{ fileName: '', message }] }
+      }
+    },
     openImg2Pdf: () => set({ view: 'img2pdf' }),
     closeImg2Pdf: () => set({ view: 'library' }),
     clearError: () => set({ error: null })

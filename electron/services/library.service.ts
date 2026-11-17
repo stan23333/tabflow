@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { open, readdir, readFile, stat, writeFile, rename, unlink } from 'node:fs/promises'
 import { basename, extname, join, resolve, sep } from 'node:path'
+import { shell } from 'electron'
 import { watch } from 'chokidar'
 import type { FSWatcher } from 'chokidar'
 import { ChordProParser } from 'chordsheetjs'
@@ -635,18 +636,42 @@ export async function addLibraryRoot(folder: string): Promise<LibrarySnapshot> {
   const absolute = resolve(folder)
   const database = getDatabase()
 
-  let root = database.roots.find((item) => samePath(item.path, absolute))
-  if (!root) {
-    root = {
+  const existing = database.roots.find((item) => samePath(item.path, absolute))
+  if (!existing) {
+    // 新目录若已被某个已绑定目录包含，直接复用，不再重复扫描。
+    const container = database.roots.find((item) => isUnderRoot(absolute, item.path))
+    if (container) {
+      throw new Error(`该目录已包含在「${container.path}」中`)
+    }
+
+    // 新目录是已有用户目录的父级：合并子目录，避免同一文件被扫两次。
+    const nested = database.roots.filter(
+      (item) => !item.isSample && isUnderRoot(item.path, absolute)
+    )
+    for (const child of nested) {
+      const key = normalizeForCompare(child.path)
+      const watcher = watchers.get(key)
+      if (watcher) {
+        await watcher.close()
+        watchers.delete(key)
+      }
+    }
+    if (nested.length > 0) {
+      database.roots = database.roots.filter((item) => !nested.includes(item))
+      touchDatabase()
+    }
+  }
+
+  const root =
+    existing ??
+    {
       id: uuidv4(),
       path: absolute,
       isSample: false,
       addedAt: Date.now(),
       lastScanAt: 0
     }
-    database.roots.push(root)
-    touchDatabase()
-  }
+  if (!existing) database.roots.push(root)
 
   allowRoot(absolute)
   startWatcher(absolute)
@@ -660,6 +685,122 @@ export async function addLibraryRoot(folder: string): Promise<LibrarySnapshot> {
 
   emitLibraryChange(true)
   return getLibrarySnapshot()
+}
+
+/** 解绑目录：只从索引移除曲目，不碰磁盘文件；收藏 / 歌单 / 练习记录保留可恢复。 */
+export async function removeLibraryRoot(rootId: string): Promise<LibrarySnapshot> {
+  const database = getDatabase()
+  const root = database.roots.find((item) => item.id === rootId)
+  if (!root) throw new Error('目录不存在')
+  if (root.isSample) throw new Error('内置示例曲库不能移除')
+
+  const key = normalizeForCompare(root.path)
+  const watcher = watchers.get(key)
+  if (watcher) {
+    await watcher.close()
+    watchers.delete(key)
+  }
+  allowedRoots.delete(key)
+
+  database.roots = database.roots.filter((item) => item.id !== rootId)
+
+  // 仍被其它目录覆盖的曲目保留（父子目录合并的情况）。
+  const removedIds = new Set(
+    database.songs
+      .filter(
+        (song) =>
+          isUnderRoot(song.filePath, root.path) &&
+          !database.roots.some((other) => isUnderRoot(song.filePath, other.path))
+      )
+      .map((song) => song.id)
+  )
+
+  if (removedIds.size > 0) {
+    database.songs = database.songs.filter((song) => !removedIds.has(song.id))
+    for (const playlist of database.playlists) {
+      playlist.songIds = playlist.songIds.filter((songId) => !removedIds.has(songId))
+    }
+    database.pendingFavorites = database.pendingFavorites.filter((songId) => !removedIds.has(songId))
+  }
+
+  touchDatabase()
+  emitLibraryChange(true)
+  return getLibrarySnapshot()
+}
+
+/** 只重扫某个目录。 */
+export async function refreshLibraryRoot(rootId: string): Promise<LibrarySnapshot> {
+  const root = getDatabase().roots.find((item) => item.id === rootId)
+  if (!root) throw new Error('目录不存在')
+
+  await enqueue(async () => {
+    await scanRoot(root)
+    lastScanAt = Date.now()
+    touchDatabase()
+  })
+
+  emitLibraryChange(true)
+  return getLibrarySnapshot()
+}
+
+export interface TrashSongsResult {
+  snapshot: LibrarySnapshot
+  removed: number
+  failed: Array<{ fileName: string; message: string }>
+}
+
+/**
+ * 删除曲目：文件移到系统回收站（Windows 回收站 / macOS 废纸篓），
+ * 再从索引与歌单里移除。应用本身不管理回收站。
+ */
+export async function trashSongs(songIds: string[]): Promise<TrashSongsResult> {
+  const database = getDatabase()
+  const failed: TrashSongsResult['failed'] = []
+  const removed = new Set<string>()
+
+  for (const songId of songIds) {
+    const song = database.songs.find((item) => item.id === songId)
+    if (!song) continue
+
+    if (!song.missing) {
+      try {
+        await shell.trashItem(song.filePath)
+      } catch (error) {
+        failed.push({
+          fileName: song.fileName,
+          message: error instanceof Error ? error.message : '移入回收站失败'
+        })
+        continue
+      }
+    }
+
+    removed.add(song.id)
+  }
+
+  if (removed.size > 0) {
+    database.songs = database.songs.filter((song) => !removed.has(song.id))
+    for (const playlist of database.playlists) {
+      playlist.songIds = playlist.songIds.filter((songId) => !removed.has(songId))
+    }
+    database.pendingFavorites = database.pendingFavorites.filter((songId) => !removed.has(songId))
+
+    const positions = readingPositionStore()
+    let positionsChanged = false
+    for (const songId of removed) {
+      if (positions[songId]) {
+        delete positions[songId]
+        positionsChanged = true
+      }
+    }
+    if (positionsChanged) {
+      database.settings.readingPositions = positions
+    }
+
+    touchDatabase()
+    emitLibraryChange(true)
+  }
+
+  return { snapshot: getLibrarySnapshot(), removed: removed.size, failed }
 }
 
 export function updateSong(songId: string, patch: SongPatch): Song {

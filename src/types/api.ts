@@ -38,6 +38,16 @@ export interface LibraryApi {
   pickFolder: () => Promise<LibrarySnapshot | null>
   /** 重新扫描全部已绑定目录。 */
   refresh: () => Promise<LibrarySnapshot>
+  /** 解绑目录：只移除索引，不删除磁盘文件。 */
+  removeRoot: (rootId: string) => Promise<LibrarySnapshot>
+  /** 只重扫某个目录。 */
+  rescanRoot: (rootId: string) => Promise<LibrarySnapshot>
+  /** 删除曲目：文件移到系统回收站，并从索引与歌单移除。 */
+  trashSongs: (songIds: string[]) => Promise<{
+    snapshot: LibrarySnapshot
+    removed: number
+    failed: Array<{ fileName: string; message: string }>
+  }>
   /** 更新曲目元数据（不会改写源文件）。 */
   updateSong: (songId: string, patch: SongPatch) => Promise<Song>
   toggleFavorite: (songId: string, favorite: boolean) => Promise<Song>

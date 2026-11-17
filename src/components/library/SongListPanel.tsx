@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { JSX } from 'react'
+import type { JSX, MouseEvent } from 'react'
 import {
+  Check,
   ChevronDown,
   FileImage,
   FileText,
   FolderOpen,
+  ListChecks,
   Loader2,
   Music2,
   Search,
-  Star
+  Star,
+  Trash2
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { filterSongs } from '@/lib/song-filter'
@@ -46,13 +49,19 @@ const FILTER_TITLE: Record<string, string> = {
 function SongRow({
   song,
   active,
+  selecting,
+  selected,
   onSelect,
-  onToggleFavorite
+  onToggleFavorite,
+  onDelete
 }: {
   song: Song
   active: boolean
-  onSelect: () => void
+  selecting: boolean
+  selected: boolean
+  onSelect: (event: MouseEvent<HTMLDivElement>) => void
   onToggleFavorite: () => void
+  onDelete: () => void
 }): JSX.Element {
   const Icon = SOURCE_ICON[song.sourceType]
 
@@ -61,20 +70,32 @@ function SongRow({
       data-song-id={song.id}
       role="button"
       tabIndex={0}
+      aria-selected={selecting ? selected : active}
       onClick={onSelect}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
-          onSelect()
+          onSelect(event as unknown as MouseEvent<HTMLDivElement>)
         }
       }}
       className={cn(
         'group relative flex w-full items-start gap-2.5 rounded-lg px-2 py-2 transition-colors',
-        active ? 'bg-panel-3' : 'hover:bg-panel-2'
+        selected && selecting ? 'bg-accent-soft/50' : active ? 'bg-panel-3' : 'hover:bg-panel-2'
       )}
     >
-      {active && (
+      {active && !selecting && (
         <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-accent" />
+      )}
+
+      {selecting && (
+        <span
+          className={cn(
+            'mt-[5px] grid h-4 w-4 shrink-0 place-items-center rounded border transition-colors',
+            selected ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-panel'
+          )}
+        >
+          {selected && <Check size={11} strokeWidth={3} />}
+        </span>
       )}
 
       <span className={cn('mt-px grid h-[26px] w-[26px] shrink-0 place-items-center rounded-md', SOURCE_STYLE[song.sourceType])}>
@@ -108,6 +129,21 @@ function SongRow({
           )}
         </div>
       </div>
+
+      {!selecting && (
+        <button
+          type="button"
+          aria-label="删除曲目"
+          title="移到系统回收站"
+          onClick={(event) => {
+            event.stopPropagation()
+            onDelete()
+          }}
+          className="mt-0.5 shrink-0 rounded p-1 text-fg-mute opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger"
+        >
+          <Trash2 size={12} />
+        </button>
+      )}
 
       <button
         type="button"
@@ -144,10 +180,15 @@ export function SongListPanel(): JSX.Element {
   const select = useLibraryStore((state) => state.select)
   const toggleFavorite = useLibraryStore((state) => state.toggleFavorite)
   const bindFolder = useLibraryStore((state) => state.bindFolder)
+  const trashSongs = useLibraryStore((state) => state.trashSongs)
 
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const [searchFocused, setSearchFocused] = useState(false)
+  const [selecting, setSelecting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [lastIndex, setLastIndex] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const visibleSongs = useMemo(() => {
     const activePlaylist = playlists.find((playlist) => playlist.id === activePlaylistId)
@@ -173,6 +214,59 @@ export function SongListPanel(): JSX.Element {
     return counts
   }, [availableSongs])
 
+  const exitSelection = (): void => {
+    setSelecting(false)
+    setSelectedIds(new Set())
+    setLastIndex(null)
+  }
+
+  const handleDelete = async (ids: string[]): Promise<void> => {
+    if (ids.length === 0 || deleting) return
+    const targets = songs.filter((song) => ids.includes(song.id))
+    if (targets.length === 0) return
+
+    const preview = targets.slice(0, 3).map((song) => song.fileName).join('、')
+    const more = targets.length > 3 ? ` 等 ${targets.length} 个文件` : ''
+    const confirmed = window.confirm(
+      `删除 ${targets.length} 首曲谱？\n${preview}${more}\n\n文件会移到系统回收站（可从回收站恢复），并从曲库与歌单中移除。`
+    )
+    if (!confirmed) return
+
+    setDeleting(true)
+    try {
+      const result = await trashSongs(ids)
+      if (result.removed > 0) {
+        exitSelection()
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const handleRowSelect = (song: Song, index: number, event: MouseEvent<HTMLDivElement>): void => {
+    if (!selecting) {
+      select(song.id)
+      return
+    }
+
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      if (event.shiftKey && lastIndex !== null) {
+        const start = Math.min(lastIndex, index)
+        const end = Math.max(lastIndex, index)
+        for (let cursor = start; cursor <= end; cursor += 1) {
+          const item = visibleSongs[cursor]
+          if (item) next.add(item.id)
+        }
+        return next
+      }
+      if (next.has(song.id)) next.delete(song.id)
+      else next.add(song.id)
+      return next
+    })
+    setLastIndex(index)
+  }
+
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
@@ -189,12 +283,29 @@ export function SongListPanel(): JSX.Element {
       }
 
       if (event.key === 'Escape') {
+        if (selecting) {
+          exitSelection()
+          return
+        }
         if (query) setQuery('')
         searchRef.current?.blur()
         return
       }
 
       if (typing) return
+
+      if (selecting && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault()
+        setSelectedIds(new Set(visibleSongs.map((song) => song.id)))
+        return
+      }
+
+      if (selecting && (event.key === 'Delete' || event.key === 'Backspace')) {
+        event.preventDefault()
+        void handleDelete(Array.from(selectedIds))
+        return
+      }
+
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
       if (visibleSongs.length === 0) return
 
@@ -208,7 +319,7 @@ export function SongListPanel(): JSX.Element {
 
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [query, selectedId, setQuery, select, visibleSongs])
+  }, [query, selectedId, setQuery, select, visibleSongs, selecting, selectedIds, handleDelete, exitSelection])
 
   useEffect(() => {
     if (!selectedId) return
@@ -222,11 +333,28 @@ export function SongListPanel(): JSX.Element {
   return (
     <section className="flex w-[352px] shrink-0 flex-col border-r border-line bg-panel">
       <div className="shrink-0 border-b border-line px-3.5 pb-3 pt-3.5">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-center justify-between">
           <h2 className="text-[13px] font-semibold text-fg">{title}</h2>
-          <span className="text-[10px] tabular-nums text-fg-mute">
-            {visibleSongs.length} / {availableSongs.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] tabular-nums text-fg-mute">
+              {selecting && selectedIds.size > 0
+                ? `已选 ${selectedIds.size}`
+                : `${visibleSongs.length} / ${availableSongs.length}`}
+            </span>
+            <button
+              type="button"
+              onClick={() => (selecting ? exitSelection() : setSelecting(true))}
+              className={cn(
+                'flex items-center gap-1 rounded-md border px-1.5 py-[3px] text-[10px] transition-colors',
+                selecting
+                  ? 'border-accent/35 bg-accent-soft/60 text-accent'
+                  : 'border-line bg-panel-2 text-fg-mute hover:text-fg'
+              )}
+            >
+              <ListChecks size={11} />
+              {selecting ? '完成' : '选择'}
+            </button>
+          </div>
         </div>
 
         <div className="relative mt-2.5">
@@ -353,29 +481,64 @@ export function SongListPanel(): JSX.Element {
         )}
 
         {!loading &&
-          visibleSongs.map((song) => (
+          visibleSongs.map((song, index) => (
             <SongRow
               key={song.id}
               song={song}
               active={song.id === selectedId}
-              onSelect={() => select(song.id)}
+              selecting={selecting}
+              selected={selectedIds.has(song.id)}
+              onSelect={(event) => handleRowSelect(song, index, event)}
               onToggleFavorite={() => toggleFavorite(song.id)}
+              onDelete={() => void handleDelete([song.id])}
             />
           ))}
       </div>
 
-      <div className="flex h-8 shrink-0 items-center justify-between border-t border-line px-3 text-[10px] text-fg-mute">
-        <span className="flex items-center gap-1">
-          {scanning ? (
-            <>
-              <Loader2 size={10} className="animate-spin" />
-              正在扫描
-            </>
-          ) : (
-            <>↑ ↓ 切换曲目 · {IS_MAC ? '⌘' : 'Ctrl'}K 搜索</>
-          )}
-        </span>
-        <span>本地索引</span>
+      <div className="flex h-10 shrink-0 items-center gap-2 border-t border-line px-3 text-[10px] text-fg-mute">
+        {selecting ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set(visibleSongs.map((song) => song.id)))}
+              className="rounded border border-line bg-panel-2 px-1.5 py-1 text-[10px] text-fg-dim transition-colors hover:text-fg"
+            >
+              全选
+            </button>
+            <span className="tabular-nums">{selectedIds.size} 首</span>
+
+            <button
+              type="button"
+              onClick={() => void handleDelete(Array.from(selectedIds))}
+              disabled={selectedIds.size === 0 || deleting}
+              className="ml-auto flex items-center gap-1 rounded-md border border-danger/30 bg-danger/10 px-2 py-1 text-[10.5px] text-danger transition-colors hover:bg-danger/15 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {deleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+              删除
+            </button>
+            <button
+              type="button"
+              onClick={exitSelection}
+              className="rounded border border-line bg-panel-2 px-2 py-1 text-[10px] text-fg-dim transition-colors hover:text-fg"
+            >
+              取消
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="flex items-center gap-1">
+              {scanning ? (
+                <>
+                  <Loader2 size={10} className="animate-spin" />
+                  正在扫描
+                </>
+              ) : (
+                <>↑ ↓ 切换曲目 · {IS_MAC ? '⌘' : 'Ctrl'}K 搜索</>
+              )}
+            </span>
+            <span className="ml-auto">本地索引</span>
+          </>
+        )}
       </div>
     </section>
   )

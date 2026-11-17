@@ -61,7 +61,8 @@ export function Sidebar(): JSX.Element {
   const openSetlist = useLibraryStore((state) => state.openSetlist)
   const folder = useLibraryStore((state) => state.folder)
   const scanning = useLibraryStore((state) => state.scanning)
-  const bindFolder = useLibraryStore((state) => state.bindFolder)
+  const roots = useLibraryStore((state) => state.roots)
+  const openFolders = useLibraryStore((state) => state.openFolders)
   const refresh = useLibraryStore((state) => state.refresh)
 
   const songById = new Map(songs.map((song) => [song.id, song]))
@@ -197,12 +198,17 @@ export function Sidebar(): JSX.Element {
       <div className="space-y-2 border-t border-line p-3">
         <button
           type="button"
-          onClick={() => void bindFolder()}
+          onClick={openFolders}
           disabled={scanning}
           className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent-soft/70 px-2 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent-soft disabled:opacity-60"
         >
           {scanning ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
-          {scanning ? '扫描中…' : '绑定曲谱文件夹'}
+          {scanning ? '扫描中…' : '曲库文件夹'}
+          {roots.length > 0 && !scanning && (
+            <span className="rounded border border-accent/25 px-1 text-[9.5px] text-accent/80">
+              {roots.length}
+            </span>
+          )}
         </button>
 
         <button
@@ -212,7 +218,7 @@ export function Sidebar(): JSX.Element {
           className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
           <RefreshCw size={12} className={scanning ? 'animate-spin' : undefined} />
-          重新扫描当前曲库
+          重新扫描全部
         </button>
 
         <p className="truncate-1 px-0.5 text-[10px] leading-relaxed text-fg-mute" title={folder ?? undefined}>

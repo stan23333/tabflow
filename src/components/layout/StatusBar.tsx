@@ -7,6 +7,7 @@ import { usePracticeStore } from '@/store/usePracticeStore'
 export function StatusBar(): JSX.Element {
   const songs = useLibraryStore((state) => state.songs)
   const folder = useLibraryStore((state) => state.folder)
+  const roots = useLibraryStore((state) => state.roots)
   const scanning = useLibraryStore((state) => state.scanning)
   const appInfo = useLibraryStore((state) => state.appInfo)
   const activePractice = usePracticeStore((state) => state.active)
@@ -46,11 +47,12 @@ export function StatusBar(): JSX.Element {
           <span className="truncate-1 max-w-[46vw]" title={folder}>
             {folder}
           </span>
+          {roots.length > 1 && <span className="shrink-0">{roots.length} 个目录</span>}
         </>
       )}
       <span className="ml-auto flex items-center gap-3">
         {missingCount > 0 && <span className="text-danger/80">{missingCount} 个文件缺失</span>}
-        <span>Phase 6 · v0.1</span>
+        <span>Phase 8 · v0.1</span>
         {appInfo && (
           <span>
             Electron {appInfo.versions.electron} · {appInfo.platform}
