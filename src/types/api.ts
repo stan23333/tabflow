@@ -1,5 +1,11 @@
 import type { LibrarySnapshot, Playlist, ReadingPosition, Song, SongPatch } from './song'
 import type { ActivePractice, PracticeDayDetail, PracticeStats } from './practice'
+import type { ResolvedTheme, ThemePreference } from './theme'
+
+export interface ThemeState {
+  preference: ThemePreference
+  resolved: ResolvedTheme
+}
 
 export interface AppInfo {
   platform: string
@@ -11,6 +17,18 @@ export interface AppInfo {
     chrome: string
     node: string
   }
+}
+
+export interface CreateChordProInput {
+  title: string
+  content: string
+}
+
+export interface CreateChordProResult {
+  filePath: string
+  /** 已入库时为新曲目 id；目标不在曲库目录内时为 null。 */
+  songId: string | null
+  indexed: boolean
 }
 
 export interface LibraryApi {
@@ -33,6 +51,8 @@ export interface LibraryApi {
   writeText: (filePath: string, content: string) => Promise<{ savedAt: number }>
   /** 另存为；path 由系统保存框选择。 */
   saveTextAs: (sourcePath: string, content: string) => Promise<{ filePath: string; indexed: boolean } | null>
+  /** 新建曲谱：系统保存框选位置，写入后立即入库。 */
+  createText: (input: CreateChordProInput) => Promise<CreateChordProResult | null>
   /** 读取 PDF 阅读位置（页码 / 滚动比例 / 缩放 / 单双页）。 */
   getReadingPosition: (songId: string) => Promise<ReadingPosition | null>
   saveReadingPosition: (songId: string, position: Omit<ReadingPosition, 'updatedAt'>) => Promise<void>
@@ -108,6 +128,12 @@ export interface PlaylistApi {
 
 export interface SystemApi {
   info: () => Promise<AppInfo>
+  /** 读取当前主题偏好与解析结果。 */
+  theme: () => Promise<ThemeState>
+  /** 设置主题（system / light / dark），同时驱动原生标题栏。 */
+  setTheme: (preference: ThemePreference) => Promise<ThemeState>
+  /** 系统外观或主题设置变化时推送。返回取消订阅函数。 */
+  onThemeChanged: (callback: (state: ThemeState) => void) => () => void
   /** 在 Finder / 资源管理器中定位文件。 */
   reveal: (filePath: string) => Promise<void>
   /** 用系统默认浏览器打开 https 链接。 */

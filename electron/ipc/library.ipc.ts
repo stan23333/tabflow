@@ -1,10 +1,11 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { basename, dirname, extname, join } from 'node:path'
 import type { LibrarySnapshot, Playlist, Song, SongPatch } from '../../src/types/song'
 import {
   addLibraryRoot,
   addSongToPlaylist,
   createPlaylist,
+  createTextFile,
   deletePlaylist,
   getLibrarySnapshot,
   getReadingPosition,
@@ -35,6 +36,15 @@ function requirePatch(value: unknown): SongPatch {
     throw new Error('元数据格式无效')
   }
   return value as SongPatch
+}
+
+/** 把曲名转成安全的默认文件名，保留中文。 */
+function safeFileName(title: string): string {
+  const cleaned = title
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned.slice(0, 80) || '未命名曲谱'
 }
 
 export function registerLibraryIpc(): void {
@@ -113,6 +123,48 @@ export function registerLibraryIpc(): void {
     }
   )
 
+  ipcMain.handle(
+    'library:createText',
+    async (
+      event,
+      input: unknown
+    ): Promise<{ filePath: string; songId: string | null; indexed: boolean } | null> => {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw new Error('新建曲谱参数无效')
+      }
+      const { title, content } = input as { title?: unknown; content?: unknown }
+      if (typeof title !== 'string' || !title.trim()) throw new Error('曲名不能为空')
+      if (typeof content !== 'string') throw new Error('内容格式无效')
+
+      const window = BrowserWindow.fromWebContents(event.sender)
+      const snapshot = getLibrarySnapshot()
+      const writableRoot =
+        [...snapshot.roots].reverse().find((root) => !root.isSample) ?? snapshot.roots[0]
+      const defaultName = `${safeFileName(title)}.pro`
+      const defaultPath = writableRoot
+        ? join(writableRoot.path, defaultName)
+        : join(app.getPath('documents'), defaultName)
+
+      const dialogOptions: Electron.SaveDialogOptions = {
+        title: '新建 ChordPro 曲谱',
+        buttonLabel: '创建',
+        defaultPath,
+        filters: [{ name: 'ChordPro 曲谱', extensions: ['pro', 'cho', 'chordpro', 'chopro', 'crd'] }]
+      }
+
+      const result = window
+        ? await dialog.showSaveDialog(window, dialogOptions)
+        : await dialog.showSaveDialog(dialogOptions)
+
+      if (result.canceled || !result.filePath) return null
+
+      let targetPath = result.filePath
+      if (!extname(targetPath)) targetPath = `${targetPath}.pro`
+
+      return createTextFile(targetPath, content)
+    }
+  )
+
   ipcMain.handle('library:getReadingPosition', (_event, songId: unknown) => {
     return getReadingPosition(requireId(songId, '曲目 ID'))
   })
@@ -126,7 +178,9 @@ export function registerLibraryIpc(): void {
       page: Number(data.page),
       ratio: Number(data.ratio),
       scale: Number(data.scale),
-      mode: data.mode === 'dual' ? 'dual' : 'single'
+      mode: data.mode === 'dual' ? 'dual' : 'single',
+      fit:
+        data.fit === 'width' || data.fit === 'page' || data.fit === 'custom' ? data.fit : undefined
     })
   })
 

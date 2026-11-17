@@ -105,7 +105,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
         className="absolute inset-0 cursor-default bg-black/50"
       />
 
-      <aside className="absolute right-0 top-0 flex h-full w-[380px] flex-col border-l border-line bg-panel shadow-[-24px_0_60px_-30px_rgba(0,0,0,0.9)]">
+      <aside className="absolute right-0 top-0 flex h-full w-[380px] flex-col border-l border-line bg-panel shadow-[-24px_0_60px_-30px_var(--shadow-strong)]">
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-5 pb-3.5 pt-4">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] uppercase tracking-[0.14em] text-fg-mute">曲目信息</p>
@@ -285,7 +285,7 @@ export function SongMetadataDrawer(): JSX.Element | null {
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-[#231910] transition-colors hover:bg-accent-strong disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
             {saving && <Loader2 size={12} className="animate-spin" />}
             保存

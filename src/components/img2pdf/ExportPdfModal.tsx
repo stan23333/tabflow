@@ -272,7 +272,7 @@ export function ExportPdfModal({
             type="button"
             onClick={() => void handleExport()}
             disabled={exporting || items.length === 0}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-[#231910] transition-colors hover:bg-accent-strong disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-50"
           >
             {exporting ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />}
             {exporting ? '导出中…' : '导出 PDF'}

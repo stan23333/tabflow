@@ -23,9 +23,9 @@ const VIEWS: Array<{ key: HeatView; label: string }> = [
 
 const LEVEL_CLASS = [
   'border border-line bg-panel-3/40',
-  'bg-[#3a2b1b]',
-  'bg-[#6b4a25]',
-  'bg-[#a8763b]',
+  'bg-heat-1',
+  'bg-heat-2',
+  'bg-heat-3',
   'bg-accent'
 ]
 

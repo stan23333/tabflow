@@ -1,13 +1,24 @@
 import type { JSX } from 'react'
-import { FolderOpen, ShieldCheck } from 'lucide-react'
+import { FolderOpen, Monitor, Moon, Sun } from 'lucide-react'
 import { baseName } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { useLibraryStore } from '@/store/useLibraryStore'
+import { useThemeStore } from '@/store/useThemeStore'
+import type { ThemePreference } from '@/types/theme'
 
 const IS_MAC = navigator.userAgent.includes('Macintosh')
+
+const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; Icon: typeof Sun }> = [
+  { value: 'system', label: '跟随系统', Icon: Monitor },
+  { value: 'light', label: '浅色', Icon: Sun },
+  { value: 'dark', label: '深色', Icon: Moon }
+]
 
 export function TitleBar(): JSX.Element {
   const folder = useLibraryStore((state) => state.folder)
   const isSample = useLibraryStore((state) => state.isSample)
+  const preference = useThemeStore((state) => state.preference)
+  const setPreference = useThemeStore((state) => state.setPreference)
 
   const folderLabel = folder ? baseName(folder) : '尚未绑定曲库'
 
@@ -20,7 +31,7 @@ export function TitleBar(): JSX.Element {
       }}
     >
       <div className="flex items-center gap-2.5">
-        <div className="grid h-6 w-6 place-items-center rounded-[7px] bg-gradient-to-br from-accent-strong to-[#b87f45] text-[11px] font-bold text-[#231910] shadow-[0_1px_0_rgba(255,255,255,0.18)_inset]">
+        <div className="grid h-6 w-6 place-items-center rounded-[7px] bg-gradient-to-br from-accent-strong to-accent-deep text-[11px] font-bold text-accent-ink shadow-[0_1px_0_rgba(255,255,255,0.18)_inset]">
           T
         </div>
         <span className="text-[13px] font-semibold tracking-[0.02em] text-fg">TabFlow</span>
@@ -43,11 +54,24 @@ export function TitleBar(): JSX.Element {
         )}
       </div>
 
-      <div className="no-drag ml-auto flex items-center gap-3">
-        <span className="flex items-center gap-1.5 text-[10px] tracking-wide text-fg-mute">
-          <ShieldCheck size={12} className="text-ok/80" />
-          本地优先 · 数据不出机
-        </span>
+      <div className="no-drag ml-auto flex items-center gap-0.5 rounded-lg border border-line bg-panel-2 p-0.5">
+        {THEME_OPTIONS.map(({ value, label, Icon }) => (
+          <button
+            key={value}
+            type="button"
+            aria-label={label}
+            title={label}
+            onClick={() => void setPreference(value)}
+            className={cn(
+              'grid h-5 w-5 place-items-center rounded transition-colors',
+              preference === value
+                ? 'bg-panel-3 text-fg'
+                : 'text-fg-mute hover:bg-panel-3/60 hover:text-fg'
+            )}
+          >
+            <Icon size={12} />
+          </button>
+        ))}
       </div>
     </header>
   )

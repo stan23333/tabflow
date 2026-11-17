@@ -347,7 +347,7 @@ export function ImageToPdfStudio(): JSX.Element {
                 <X size={14} />
               </button>
             </div>
-            <div className="flex min-h-0 items-center justify-center bg-[#06070a] p-6">
+            <div className="flex min-h-0 items-center justify-center bg-workspace p-6">
               <img
                 src={previewItem.url}
                 alt={previewItem.fileName}

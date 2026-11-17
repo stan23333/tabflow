@@ -17,8 +17,57 @@
   --color-danger: #e08787;
   --color-info: #82aee6;
   --color-violet: #b494e8;
+  /* 主题相关的工作区 / 纸张 / 徽标色，亮色主题在下方覆盖。 */
+  --color-workspace: #07080a;
+  --color-paper: #0a0c10;
+  --color-accent-ink: #231910;
+  --color-accent-deep: #b87f45;
+  --color-tag-pdf-bg: #15202e;
+  --color-tag-image-bg: #1f1a2c;
+  --color-heat-1: #3a2b1b;
+  --color-heat-2: #6b4a25;
+  --color-heat-3: #a8763b;
   --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+
+:root {
+  --shadow-strong: rgba(0, 0, 0, 0.9);
+  --shadow-soft: rgba(0, 0, 0, 0.55);
+  --scroll-thumb: #262c37;
+  --scroll-thumb-hover: #39414f;
+}
+
+:root[data-theme='light'] {
+  --color-ink: #f6f4ef;
+  --color-panel: #fbfaf7;
+  --color-panel-2: #f1eee8;
+  --color-panel-3: #e8e3da;
+  --color-line: #e2ddd3;
+  --color-line-strong: #d0c9bc;
+  --color-fg: #242830;
+  --color-fg-dim: #4e5560;
+  --color-fg-mute: #858c97;
+  --color-accent: #b0742c;
+  --color-accent-strong: #94571a;
+  --color-accent-soft: #f7e9d6;
+  --color-ok: #2e7a5a;
+  --color-danger: #b4453f;
+  --color-info: #3565a8;
+  --color-violet: #6a4fae;
+  --color-workspace: #e9e4da;
+  --color-paper: #fffdf9;
+  --color-accent-ink: #2b1b09;
+  --color-accent-deep: #8d5a22;
+  --color-tag-pdf-bg: #e3ecf8;
+  --color-tag-image-bg: #efe8fa;
+  --color-heat-1: #f1dfc2;
+  --color-heat-2: #e3bd88;
+  --color-heat-3: #cf9450;
+  --shadow-strong: rgba(66, 54, 38, 0.2);
+  --shadow-soft: rgba(66, 54, 38, 0.12);
+  --scroll-thumb: #c7c0b3;
+  --scroll-thumb-hover: #a9a193;
 }
 
 @layer base {
@@ -65,14 +114,14 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #262c37;
+    background: var(--scroll-thumb);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #39414f;
+    background: var(--scroll-thumb-hover);
     background-clip: content-box;
   }
 }

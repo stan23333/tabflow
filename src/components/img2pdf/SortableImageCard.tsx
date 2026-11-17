@@ -32,7 +32,7 @@ export function SortableImageCard({
         isDragging && 'z-10 border-accent/40 opacity-70'
       )}
     >
-      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[#07080a]">
+      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-workspace">
         <img
           src={item.url}
           alt={item.fileName}

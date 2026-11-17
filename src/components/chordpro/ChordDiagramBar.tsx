@@ -3,20 +3,23 @@ import type { JSX } from 'react'
 import { Music2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { extractChordNames, renderChordDiagram } from '@/lib/chord-diagrams'
+import { useThemeStore } from '@/store/useThemeStore'
 
 export function ChordDiagramBar({
   source,
-  theme = 'dark'
+  theme
 }: {
   source: string
   theme?: 'dark' | 'light'
 }): JSX.Element {
   const names = useMemo(() => extractChordNames(source), [source])
   const [positions, setPositions] = useState<Record<string, number>>({})
+  const resolved = useThemeStore((state) => state.resolved)
+  const diagramTheme = theme ?? resolved
 
   const diagrams = useMemo(
-    () => names.map((name) => renderChordDiagram(name, positions[name] ?? 0, theme)),
-    [names, positions, theme]
+    () => names.map((name) => renderChordDiagram(name, positions[name] ?? 0, diagramTheme)),
+    [names, positions, diagramTheme]
   )
 
   return (

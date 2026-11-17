@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
 import { TriangleAlert, X } from 'lucide-react'
 import { ChordProStudio } from '@/components/chordpro/ChordProStudio'
+import { NewSongModal } from '@/components/chordpro/NewSongModal'
 import { ImageToPdfStudio } from '@/components/img2pdf/ImageToPdfStudio'
 import { SetlistModal } from '@/components/library/SetlistModal'
 import { SongMetadataDrawer } from '@/components/library/SongMetadataDrawer'
@@ -59,6 +60,7 @@ export function AppShell(): JSX.Element {
 
       <SongMetadataDrawer />
       <SetlistModal />
+      <NewSongModal />
     </div>
   )
 }

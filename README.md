@@ -1,7 +1,7 @@
 # TabFlow
 
-本地优先的吉他谱管理与 ChordPro 排版工作台（Electron + React + TypeScript）。
-当前为 **Phase 0 可运行 Demo**：真实桌面窗口、本地目录扫描、ChordPro 元数据解析与阅读预览。
+吉他谱管理与 ChordPro 排版工作台（Electron + React + TypeScript）。
+当前处于 **Phase 6（打包与打磨）**：曲库、阅读器、工坊、图片拼谱、练习热力图与明暗主题已完成。
 
 ## 运行
 
@@ -24,7 +24,7 @@ npm run build:win    # Windows NSIS 安装包（release/）
 npm run build:mac    # 仅建议在 macOS 上执行
 ```
 
-## 已实现（Phase 5）
+## 已实现（Phase 6）
 
 - Electron 45 + electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4
 - 主进程 / preload / 渲染进程三端分离，`contextIsolation` + `sandbox` 开启
@@ -37,7 +37,7 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - 歌单：新建 / 重命名 / 删除、加入曲目、dnd-kit 拖拽排序
 - 最近练习：打开曲目自动记录时间与次数，可按练习排序
 - PDF 阅读器：单页 / 双页并排、连续滚动、可视页虚拟渲染、50–400% 缩放
-- 自动滚屏：1–10 档、空格播放/暂停、滚轮临时接管
+- 自动滚屏：0–10 档（0 = 关闭）、空格播放/暂停、滚轮临时接管
 - 阅读位置记忆：页码 + 滚动比例 + 缩放 + 单双页，重启后恢复
 - ChordPro 实时移调（±11 半音）与当前调显示，不改源文件
 - ChordPro 工坊：行号编辑器 + 200ms 实时预览、语法快捷插入
@@ -49,6 +49,8 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - 练习计时：开始 / 结束、状态栏实时计时、30s 心跳与退出补写
 - 练习热力图：日 / 周 / 月 / 年视图，周一起始，5 档颜色、当日明细与连续天数
 - 搜索（⌘/Ctrl + K）、类型筛选、排序、↑↓ 键盘切换、缺失文件提示
+- 主题：浅色 / 深色 / 跟随系统；`nativeTheme` 同步 Windows 标题栏按钮与 macOS 原生控件
+- 阅读器头部压缩为单行，PDF 默认「适应页面」，打开即见整页
 - ChordPro 阅读预览（和弦行内高亮、段落注释）
 - macOS `hiddenInset` 与 Windows `titleBarOverlay` 自适应顶栏
 - 中文 UI、暗色设计 token

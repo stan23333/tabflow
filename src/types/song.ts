@@ -64,6 +64,8 @@ export interface ReadingPosition {
   ratio: number
   scale: number
   mode: 'single' | 'dual'
+  /** 缩放方式；旧数据没有该字段时按「适应页面」恢复。 */
+  fit?: 'width' | 'page' | 'custom'
   updatedAt: number
 }
 

@@ -32,8 +32,8 @@ const SOURCE_ICON: Record<SongSourceType, typeof Music2> = {
 
 const SOURCE_STYLE: Record<SongSourceType, string> = {
   chordpro: 'bg-accent-soft text-accent',
-  pdf: 'bg-[#15202e] text-info',
-  image: 'bg-[#1f1a2c] text-violet'
+  pdf: 'bg-tag-pdf-bg text-info',
+  image: 'bg-tag-image-bg text-violet'
 }
 
 const FILTER_TITLE: Record<string, string> = {

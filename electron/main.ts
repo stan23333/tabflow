@@ -1,4 +1,4 @@
-import { app, BrowserWindow, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, net, protocol, shell } from 'electron'
 import type { BrowserWindowConstructorOptions } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
@@ -11,9 +11,15 @@ import { registerSystemIpc } from './ipc/system.ipc'
 import { disposeLibrary, initLibrary, isPathAllowed } from './services/library.service'
 import { disposePracticeService, initPracticeService } from './services/practice.service'
 import { isImportPathAllowed } from './services/import-allowlist'
+import {
+  applyWindowTheme,
+  currentResolvedTheme,
+  handleSystemThemeChange,
+  loadThemePreference,
+  themeWindowBackground,
+  TITLE_BAR_HEIGHT
+} from './services/theme.service'
 
-const WINDOW_BACKGROUND = '#0b0c0f'
-const TITLE_BAR_HEIGHT = 46
 const RENDERER_ROOT = join(__dirname, '../renderer')
 
 protocol.registerSchemesAsPrivileged([
@@ -45,6 +51,7 @@ let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
   const isMac = process.platform === 'darwin'
+  const windowBackground = themeWindowBackground(currentResolvedTheme())
 
   const options: BrowserWindowConstructorOptions = {
     width: 1440,
@@ -52,12 +59,18 @@ function createWindow(): void {
     minWidth: 1080,
     minHeight: 680,
     show: false,
-    backgroundColor: WINDOW_BACKGROUND,
+    backgroundColor: windowBackground,
     title: 'TabFlow',
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 18, y: 16 } }
-      : { titleBarOverlay: { color: WINDOW_BACKGROUND, symbolColor: '#c9ccd6', height: TITLE_BAR_HEIGHT } }),
+      : {
+          titleBarOverlay: {
+            color: windowBackground,
+            symbolColor: currentResolvedTheme() === 'dark' ? '#c9ccd6' : '#3a3f49',
+            height: TITLE_BAR_HEIGHT
+          }
+        }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -195,6 +208,10 @@ async function bootstrap(): Promise<void> {
   registerImg2PdfIpc()
   registerPracticeIpc()
   registerSystemIpc()
+  loadThemePreference()
+  applyWindowTheme()
+  // 跟随系统时，系统外观切换后同步窗口底色、标题栏按钮与渲染层。
+  nativeTheme.on('updated', () => handleSystemThemeChange())
   await prepareSampleLibrary()
   await initPracticeService()
   createWindow()

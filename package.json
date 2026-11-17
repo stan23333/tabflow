@@ -2,7 +2,7 @@
   "name": "tabflow",
   "version": "0.1.0",
   "private": true,
-  "description": "TabFlow — 本地优先的吉他谱管理与 ChordPro 排版工作台",
+  "description": "TabFlow — 吉他谱管理与 ChordPro 排版工作台",
   "main": "./out/main/index.js",
   "author": "TabFlow",
   "license": "MIT",

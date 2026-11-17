@@ -843,6 +843,22 @@ export async function writeTextFileAs(
   return { savedAt: Date.now(), indexed }
 }
 
+/**
+ * 新建 ChordPro 曲谱：写入用户选定路径并立即入库。
+ * 返回新建曲目的 id；目标不在已绑定目录内时 songId 为 null（未入库）。
+ */
+export async function createTextFile(
+  targetPath: string,
+  content: string
+): Promise<{ filePath: string; songId: string | null; indexed: boolean }> {
+  const { indexed } = await writeTextFileAs(targetPath, content)
+  return {
+    filePath: targetPath,
+    songId: indexed ? buildSongId(targetPath) : null,
+    indexed
+  }
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }

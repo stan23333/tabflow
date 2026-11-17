@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 5 已完成，Phase 6 待开工 |
+| 当前阶段 | Phase 6 打磨清单已完成，打包与稳定性收尾中 |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
@@ -61,14 +61,19 @@ electron/
   services/library.service.ts  目录扫描、chokidar 监听、改名重联、元数据 / 歌单
   services/database.service.ts JSON 索引库（防抖 + 原子写 + .bak 备份）
   services/practice.service.ts SQLite 练习记录、心跳、统计
+  services/theme.service.ts   主题偏好、nativeTheme、窗口底色与标题栏配色
 src/
   types/song.ts           共享数据模型（主进程与渲染层共用，只允许 type 导入）
   types/api.ts            window.api 的契约
+  types/theme.ts          主题偏好（system / light / dark）
   types/electron.d.ts     全局 Window 声明
   lib/pdf.ts              pdfjs worker / cmaps / local-file URL 配置
+  lib/theme.ts            主题解析、localStorage、<html data-theme>
   lib/chordpro-engine.ts  移调 / 当前调
+  lib/chordpro-new.ts     新建曲谱模板（按原调生成和弦进行）
   lib/chord-diagrams.ts   chords-db 查询、和弦名归一化、svguitar 渲染
   lib/image-utils.ts      canvas 旋转 / JPEG-PNG 编码
+  store/useThemeStore.ts  主题状态与系统外观订阅
   store/useImg2PdfStore.ts  图片拼谱列表、标题、页面规格
   store/usePracticeStore.ts 练习计时、统计
   store/useLibraryStore.ts  曲库状态、扫描结果、收藏、预览
@@ -119,6 +124,12 @@ scripts/                  项目知识快照导出/导入、会话导出
 - 练习记录：SQLite `userData/data/practice.db`，表 `practice_segment`
   （day / started_at / ended_at / duration_sec）；30s 心跳 + 退出前 flush，
   跨午夜按本地日期拆段。
+- 主题：偏好存在 `localStorage('tabflow.theme')`（system / light / dark），
+  主进程另存 `userData/theme.json` 用于开窗前的窗口底色；`nativeTheme.themeSource`
+  是唯一真源，渲染层通过 `prefers-color-scheme` 解析，主进程在系统外观变化时推送
+  `system:themeChanged`。
+- 配色一律用 `src/index.css` 的 `--color-*` token；亮色覆盖在
+  `:root[data-theme='light']`，不要在组件里写死十六进制。
 - 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
 - 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
 
@@ -130,6 +141,10 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **electron-vite 产物**：`out/main/index.js`、`out/preload/index.js`、`out/renderer/`；
   `package.json` 的 `main` 指向 `out/main/index.js`，不要改成 `src/`。
 - **CSP**：`index.html` 的 CSP 已允许 `local-file:` 与 dev 的 ws；新增协议/资源类型要同步 CSP。
+- **主题**：切换后要同时更新 `nativeTheme.themeSource`、窗口 `backgroundColor` 和
+  Windows `setTitleBarOverlay`（`electron/services/theme.service.ts` 已封装）；
+  `prefers-color-scheme` 的 change 事件在 Electron 下不总是触发，系统外观变化以主进程
+  `nativeTheme: updated` 推送为准。新增颜色只用 token，否则亮色模式会露出深色块。
 - **React 19 + zustand**：`useLibraryStore((s) => ({...}))` 这种返回新对象的写法必须配 `useShallow`，
   否则会不断触发 `getSnapshot` 变化；当前代码用「基本字段分开取 + useMemo」规避。
 - **chordsheetjs 18**：`new ChordProParser().parse(src)`，元数据用 `metadata.getSingleMetadataValue('title')`；

@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react'
 import {
   FileImage,
+  FilePlus2,
   FileText,
   FolderOpen,
   Layers,
@@ -25,10 +26,10 @@ import type { Song } from '@/types/song'
 
 function Meta({ label, value, mono }: { label: string; value: string; mono?: boolean }): JSX.Element {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[9.5px] uppercase tracking-[0.12em] text-fg-mute">{label}</span>
-      <span className={cn('text-[12px] text-fg-dim', mono && 'font-mono')}>{value}</span>
-    </div>
+    <span className="inline-flex items-baseline gap-1">
+      <span className="text-[9.5px] uppercase tracking-[0.1em] text-fg-mute">{label}</span>
+      <span className={cn('text-[11px] text-fg-dim', mono && 'font-mono')}>{value}</span>
+    </span>
   )
 }
 
@@ -59,6 +60,7 @@ function FeatureCard({
 
 function WelcomePane(): JSX.Element {
   const bindFolder = useLibraryStore((state) => state.bindFolder)
+  const openNewSong = useLibraryStore((state) => state.openNewSong)
   const scanning = useLibraryStore((state) => state.scanning)
   const songs = useLibraryStore((state) => state.songs)
 
@@ -67,7 +69,7 @@ function WelcomePane(): JSX.Element {
       <div className="mx-auto w-full max-w-[720px] px-10 py-11">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[10px] text-accent">
           <Sparkles size={10} />
-          Phase 5 · 练习
+          Phase 6 · 打磨
         </span>
 
         <h1 className="mt-4 text-[32px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
@@ -77,7 +79,7 @@ function WelcomePane(): JSX.Element {
         </h1>
 
         <p className="mt-3 max-w-[540px] text-[12.5px] leading-relaxed text-fg-dim">
-          本地优先的曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与练习统计。
+          曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与练习统计。
           当前已完成索引、阅读器、工坊、拼谱与练习热力图。
         </p>
 
@@ -86,10 +88,18 @@ function WelcomePane(): JSX.Element {
             type="button"
             onClick={() => void bindFolder()}
             disabled={scanning}
-            className="flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-[#231910] transition-colors hover:bg-accent-strong disabled:opacity-60"
+            className="flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/90 px-3 py-2 text-[12px] font-medium text-accent-ink transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
             {scanning ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
             {scanning ? '正在扫描…' : '绑定我的曲谱文件夹'}
+          </button>
+          <button
+            type="button"
+            onClick={openNewSong}
+            className="flex items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-3 py-2 text-[12px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg"
+          >
+            <FilePlus2 size={13} />
+            新建曲谱
           </button>
           <span className="text-[10.5px] text-fg-mute">
             {songs.length > 0 ? `当前曲库已有 ${songs.length} 首曲谱` : '也可以直接浏览左侧示例曲库'}
@@ -181,27 +191,33 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
   }
 
   const actionClass =
-    'flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg'
+    'flex h-6 shrink-0 items-center gap-1 rounded-md border border-line bg-panel-2 px-2 text-[10.5px] text-fg-dim transition-colors hover:border-line-strong hover:text-fg'
+  const iconActionClass =
+    'grid h-6 w-6 shrink-0 place-items-center rounded-md border border-line bg-panel-2 text-fg-mute transition-colors hover:border-line-strong hover:text-fg'
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 border-b border-line px-7 pb-4 pt-5">
-        <div className="flex items-start gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[10.5px] text-fg-mute">
-              <span className="rounded border border-line bg-panel-2 px-1.5 py-px text-fg-dim">
-                {typeLabel(song.sourceType)}
-              </span>
-              {song.isSample && <span className="text-accent/80">示例曲库</span>}
-              <span className="truncate font-mono" title={song.fileName}>
-                {song.fileName}
-              </span>
-            </div>
-            <h1 className="mt-1.5 truncate text-[22px] font-semibold tracking-[-0.01em] text-fg">{song.title}</h1>
-            <p className="mt-1 text-[12px] text-fg-dim">{song.artist}</p>
+      <div className="shrink-0 border-b border-line px-5 pb-2 pt-3">
+        <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            <span className="shrink-0 self-center rounded border border-line bg-panel-2 px-1.5 py-px text-[10px] text-fg-dim">
+              {typeLabel(song.sourceType)}
+            </span>
+            <h1 className="min-w-0 truncate text-[17px] font-semibold leading-6 tracking-[-0.01em] text-fg">
+              {song.title}
+            </h1>
+            <span className="hidden shrink-0 truncate text-[11px] text-fg-dim sm:inline" style={{ maxWidth: 180 }}>
+              {song.artist}
+            </span>
+            <span
+              className="hidden min-w-0 truncate font-mono text-[10px] text-fg-mute xl:inline"
+              title={song.fileName}
+            >
+              {song.fileName}
+            </span>
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => (practiceActive ? void stopPractice() : void startPractice(song.id))}
@@ -211,13 +227,13 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
                   : undefined
               }
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors',
+                'flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[10.5px] transition-colors',
                 practiceActive
                   ? 'border-accent/40 bg-accent/15 text-accent'
                   : 'border-line bg-panel-2 text-fg-dim hover:border-accent/30 hover:text-accent'
               )}
             >
-              {practiceActive ? <Square size={11} fill="currentColor" /> : <Play size={11} />}
+              {practiceActive ? <Square size={10} fill="currentColor" /> : <Play size={10} />}
               {practiceActive ? `结束 ${formatClock(practiceSeconds)}` : '开始练习'}
             </button>
             <button
@@ -225,27 +241,37 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
               onClick={() => openSetlist({ mode: 'add', songId: song.id })}
               className={actionClass}
             >
-              <ListPlus size={12} />
-              加入歌单
+              <ListPlus size={11} />
+              歌单
             </button>
             {song.sourceType === 'chordpro' && (
               <button type="button" onClick={() => openStudio(song.id)} className={actionClass}>
-                <PenLine size={12} />
-                在工坊编辑
+                <PenLine size={11} />
+                工坊
               </button>
             )}
-            <button type="button" onClick={() => openMetadata(song.id)} className={actionClass}>
-              <Pencil size={12} />
-              编辑信息
+            <button
+              type="button"
+              aria-label="编辑曲目信息"
+              title="编辑曲目信息"
+              onClick={() => openMetadata(song.id)}
+              className={iconActionClass}
+            >
+              <Pencil size={11} />
             </button>
-            <button type="button" onClick={reveal} className={actionClass}>
-              <FolderOpen size={12} />
-              在文件夹中显示
+            <button
+              type="button"
+              aria-label="在文件夹中显示"
+              title="在文件夹中显示"
+              onClick={reveal}
+              className={iconActionClass}
+            >
+              <FolderOpen size={11} />
             </button>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1">
           <Meta label="原调" value={song.key || '—'} mono />
           <Meta label="Capo" value={song.capo > 0 ? String(song.capo) : '—'} />
           <Meta label="BPM" value={song.bpm ? String(song.bpm) : '—'} />
@@ -253,18 +279,15 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
           <Meta label="最近练习" value={song.lastOpenedAt ? formatDate(song.lastOpenedAt) : '—'} />
           <Meta label="大小" value={formatBytes(song.fileSize)} />
           <Meta label="更新" value={formatDate(song.updatedAt)} />
-          {song.tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
-              {song.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-line bg-panel-2 px-1.5 py-px text-[10px] text-fg-dim"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
+          {song.isSample && <span className="text-[10px] text-accent/80">示例曲库</span>}
+          {song.tags.slice(0, 4).map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full border border-line bg-panel-2 px-1.5 py-px text-[9.5px] text-fg-dim"
+            >
+              {tag}
+            </span>
+          ))}
         </div>
       </div>
 

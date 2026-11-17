@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
-import type { Img2PdfExportInput, PdfExportInput, TabflowApi } from '../src/types/api'
+import type { Img2PdfExportInput, PdfExportInput, TabflowApi, ThemeState } from '../src/types/api'
 import type { PracticeStats } from '../src/types/practice'
 import type { LibrarySnapshot, ReadingPosition } from '../src/types/song'
 
@@ -19,6 +19,7 @@ const api: TabflowApi = {
       ipcRenderer.invoke('library:writeText', filePath, content),
     saveTextAs: (sourcePath: string, content: string) =>
       ipcRenderer.invoke('library:saveTextAs', sourcePath, content),
+    createText: (input) => ipcRenderer.invoke('library:createText', input),
     getReadingPosition: (songId: string) => ipcRenderer.invoke('library:getReadingPosition', songId),
     saveReadingPosition: (songId: string, position: Omit<ReadingPosition, 'updatedAt'>) =>
       ipcRenderer.invoke('library:saveReadingPosition', songId, position),
@@ -65,6 +66,15 @@ const api: TabflowApi = {
   },
   system: {
     info: () => ipcRenderer.invoke('system:info'),
+    theme: () => ipcRenderer.invoke('system:theme'),
+    setTheme: (preference) => ipcRenderer.invoke('system:setTheme', preference),
+    onThemeChanged: (callback) => {
+      const listener = (_event: IpcRendererEvent, state: ThemeState): void => callback(state)
+      ipcRenderer.on('system:themeChanged', listener)
+      return () => {
+        ipcRenderer.removeListener('system:themeChanged', listener)
+      }
+    },
     reveal: (filePath: string) => ipcRenderer.invoke('system:reveal', filePath),
     openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
     pathForFile: (file: unknown) => {

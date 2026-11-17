@@ -126,10 +126,10 @@ export function ChordProReader({
               <Sparkles size={10} className="text-accent/70" />
               ChordPro 阅读预览
             </span>
-            <span>和弦指法图将在 Phase 3 接入</span>
+            <span>指法图与 A4 导出在「在工坊编辑」里</span>
           </div>
 
-          <div className="rounded-xl border border-line bg-[#0a0c10] px-7 py-6 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]">
+          <div className="rounded-xl border border-line bg-paper px-7 py-6 shadow-[0_18px_40px_-28px_var(--shadow-strong)]">
             {loading && (
               <div className="flex items-center gap-2 py-8 text-[11px] text-fg-mute">
                 <Loader2 size={13} className="animate-spin" />

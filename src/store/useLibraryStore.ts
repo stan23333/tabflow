@@ -63,6 +63,7 @@ interface LibraryState {
   setlist: SetlistTarget | null
   view: AppView
   studioSongId: string | null
+  newSongOpen: boolean
   bootstrap: () => Promise<void>
   applySnapshot: (snapshot: LibrarySnapshot) => void
   bindFolder: () => Promise<void>
@@ -87,6 +88,8 @@ interface LibraryState {
   closeSetlist: () => void
   openStudio: (songId?: string) => void
   closeStudio: () => void
+  openNewSong: () => void
+  closeNewSong: () => void
   openImg2Pdf: () => void
   closeImg2Pdf: () => void
   clearError: () => void
@@ -178,6 +181,7 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     setlist: null,
     view: 'library',
     studioSongId: null,
+    newSongOpen: false,
 
     bootstrap: async () => {
       if (bootstrapStarted) return
@@ -391,6 +395,8 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     },
 
     closeStudio: () => set({ view: 'library' }),
+    openNewSong: () => set({ newSongOpen: true }),
+    closeNewSong: () => set({ newSongOpen: false }),
     openImg2Pdf: () => set({ view: 'img2pdf' }),
     closeImg2Pdf: () => set({ view: 'library' }),
     clearError: () => set({ error: null })

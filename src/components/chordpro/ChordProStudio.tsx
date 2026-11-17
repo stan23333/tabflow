@@ -7,9 +7,11 @@ import {
   Loader2,
   Minus,
   Plus,
+  Redo2,
   RotateCcw,
   Save,
-  TriangleAlert
+  TriangleAlert,
+  Undo2
 } from 'lucide-react'
 import { ChordDiagramBar } from '@/components/chordpro/ChordDiagramBar'
 import { SyntaxToolbar } from '@/components/chordpro/SyntaxToolbar'
@@ -40,6 +42,7 @@ export function ChordProStudio(): JSX.Element {
   const songs = useLibraryStore((state) => state.songs)
   const studioSongId = useLibraryStore((state) => state.studioSongId)
   const closeStudio = useLibraryStore((state) => state.closeStudio)
+  const openNewSong = useLibraryStore((state) => state.openNewSong)
   const refresh = useLibraryStore((state) => state.refresh)
 
   const song = songs.find((item) => item.id === studioSongId)
@@ -53,9 +56,17 @@ export function ChordProStudio(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [status, setStatus] = useState<StatusMessage | null>(null)
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const lineNumbersRef = useRef<HTMLDivElement>(null)
+  const savedDraftRef = useRef('')
+  const historyRef = useRef<{ past: string[]; future: string[]; lastAt: number }>({
+    past: [],
+    future: [],
+    lastAt: 0
+  })
 
   useEffect(() => {
     if (!song) {
@@ -69,11 +80,15 @@ export function ChordProStudio(): JSX.Element {
     setDirty(false)
     setTranspose(0)
     setStatus(null)
+    historyRef.current = { past: [], future: [], lastAt: 0 }
+    setCanUndo(false)
+    setCanRedo(false)
 
     void window.api.library
       .readText(song.filePath)
       .then((text) => {
         if (cancelled) return
+        savedDraftRef.current = text
         setDraft(text)
         setPreviewSource(text)
         setLoading(false)
@@ -106,6 +121,46 @@ export function ChordProStudio(): JSX.Element {
   const chordNames = useMemo(() => extractChordNames(displaySource, 24), [displaySource])
   const lineCount = Math.max(1, draft.split('\n').length)
 
+  /** 连续输入 500ms 内合并为一步撤销；工具栏插入等动作单独成步。 */
+  const recordHistory = (previous: string, coalesce = true): void => {
+    const history = historyRef.current
+    const now = Date.now()
+    if (!coalesce || history.past.length === 0 || now - history.lastAt > 500) {
+      history.past.push(previous)
+      if (history.past.length > 100) history.past.shift()
+    }
+    history.lastAt = coalesce ? now : 0
+    history.future = []
+    setCanUndo(true)
+    setCanRedo(false)
+  }
+
+  const undo = (): void => {
+    const history = historyRef.current
+    const previous = history.past.pop()
+    if (previous === undefined) return
+
+    history.future.push(draft)
+    history.lastAt = 0
+    setDraft(previous)
+    setDirty(previous !== savedDraftRef.current)
+    setCanUndo(history.past.length > 0)
+    setCanRedo(true)
+  }
+
+  const redo = (): void => {
+    const history = historyRef.current
+    const next = history.future.pop()
+    if (next === undefined) return
+
+    history.past.push(draft)
+    history.lastAt = 0
+    setDraft(next)
+    setDirty(next !== savedDraftRef.current)
+    setCanUndo(true)
+    setCanRedo(history.future.length > 0)
+  }
+
   const handleBack = (): void => {
     if (dirty && !window.confirm('还有未保存的修改，确定离开 ChordPro 工坊吗？')) return
     closeStudio()
@@ -120,6 +175,7 @@ export function ChordProStudio(): JSX.Element {
     const selected = draft.slice(start, end)
     const next = `${draft.slice(0, start)}${before}${selected}${after}${draft.slice(end)}`
 
+    recordHistory(draft, false)
     setDraft(next)
     setDirty(true)
     window.requestAnimationFrame(() => {
@@ -142,6 +198,7 @@ export function ChordProStudio(): JSX.Element {
     setSaving(true)
     try {
       await window.api.library.writeText(song.filePath, draft)
+      savedDraftRef.current = draft
       setDirty(false)
       setStatus({ kind: 'ok', text: `已保存 ${song.fileName}` })
       await refresh()
@@ -160,6 +217,7 @@ export function ChordProStudio(): JSX.Element {
     try {
       const result = await window.api.library.saveTextAs(song.filePath, draft)
       if (result) {
+        savedDraftRef.current = draft
         setDirty(false)
         setStatus({
           kind: 'ok',
@@ -216,13 +274,22 @@ export function ChordProStudio(): JSX.Element {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-ink">
         <p className="text-[13px] text-fg-dim">还没有可编辑的 ChordPro 曲谱</p>
-        <button
-          type="button"
-          onClick={closeStudio}
-          className="rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[11px] text-accent"
-        >
-          返回曲库
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openNewSong}
+            className="rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-1.5 text-[11px] text-accent hover:bg-accent-soft"
+          >
+            新建曲谱
+          </button>
+          <button
+            type="button"
+            onClick={closeStudio}
+            className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-[11px] text-fg-dim hover:text-fg"
+          >
+            返回曲库
+          </button>
+        </div>
       </div>
     )
   }
@@ -279,6 +346,29 @@ export function ChordProStudio(): JSX.Element {
             className="grid h-6 w-6 place-items-center rounded text-fg-dim hover:text-fg disabled:opacity-30"
           >
             <RotateCcw size={11} />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="撤销"
+            title="撤销（Ctrl/Cmd + Z）"
+            onClick={undo}
+            disabled={!canUndo}
+            className="grid h-6 w-6 place-items-center rounded border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-30"
+          >
+            <Undo2 size={12} />
+          </button>
+          <button
+            type="button"
+            aria-label="重做"
+            title="重做（Ctrl/Cmd + Shift + Z）"
+            onClick={redo}
+            disabled={!canRedo}
+            className="grid h-6 w-6 place-items-center rounded border border-line bg-panel-2 text-fg-dim transition-colors hover:text-fg disabled:opacity-30"
+          >
+            <Redo2 size={12} />
           </button>
         </div>
 
@@ -358,8 +448,10 @@ export function ChordProStudio(): JSX.Element {
               ref={textareaRef}
               value={draft}
               onChange={(event) => {
-                setDraft(event.target.value)
-                setDirty(true)
+                const next = event.target.value
+                recordHistory(draft)
+                setDraft(next)
+                setDirty(next !== savedDraftRef.current)
               }}
               onScroll={(event) => {
                 if (lineNumbersRef.current) {
@@ -367,6 +459,18 @@ export function ChordProStudio(): JSX.Element {
                 }
               }}
               onKeyDown={(event) => {
+                const withModifier = event.metaKey || event.ctrlKey
+                if (withModifier && event.key.toLowerCase() === 'z') {
+                  event.preventDefault()
+                  if (event.shiftKey) redo()
+                  else undo()
+                  return
+                }
+                if (withModifier && event.key.toLowerCase() === 'y') {
+                  event.preventDefault()
+                  redo()
+                  return
+                }
                 if (event.key === 'Tab') {
                   event.preventDefault()
                   insertSnippet('  ', '')
@@ -385,7 +489,7 @@ export function ChordProStudio(): JSX.Element {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col bg-[#07080b]">
+        <div className="flex min-w-0 flex-1 flex-col bg-workspace">
           <div className="shrink-0 border-b border-line bg-panel px-3 py-2">
             <ChordDiagramBar source={displaySource} />
           </div>
@@ -410,7 +514,7 @@ export function ChordProStudio(): JSX.Element {
 
             {!loading && !loadError && (
               <div className="mx-auto w-full max-w-[760px] px-5 py-5">
-                <div className="rounded-xl border border-line bg-[#0a0c10] px-6 py-5 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]">
+                <div className="rounded-xl border border-line bg-paper px-6 py-5 shadow-[0_18px_40px_-28px_var(--shadow-strong)]">
                   <ChordProPreview source={displaySource} />
                 </div>
               </div>

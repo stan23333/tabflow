@@ -151,7 +151,7 @@ function PdfPage({
       ref={wrapperRef}
       data-page={pageNumber}
       style={{ width, height }}
-      className="relative shrink-0 overflow-hidden rounded-md border border-line bg-white shadow-[0_18px_40px_-26px_rgba(0,0,0,0.9)]"
+      className="relative shrink-0 overflow-hidden rounded-md border border-line bg-white shadow-[0_18px_40px_-26px_var(--shadow-strong)]"
     >
       {visible ? (
         <canvas ref={canvasRef} className="block h-full w-full" />
@@ -172,7 +172,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
   const [mode, setMode] = useState<'single' | 'dual'>('single')
-  const [fit, setFit] = useState<'width' | 'page' | 'custom'>('width')
+  const [fit, setFit] = useState<'width' | 'page' | 'custom'>('page')
   const [customScale, setCustomScale] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
@@ -238,8 +238,9 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
         if (cancelled) return
         if (position) {
           setMode(position.mode)
-          setFit('custom')
-          setCustomScale(position.scale)
+          const savedFit = position.fit ?? 'page'
+          setFit(savedFit)
+          if (savedFit === 'custom') setCustomScale(position.scale)
           setSavedPosition(position)
           setCurrentPage(position.page)
           setPageInput(String(position.page))
@@ -385,7 +386,8 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
           page: currentPageRef.current,
           ratio,
           scale: effectiveScale,
-          mode
+          mode,
+          fit
         })
         .catch(() => undefined)
     }
@@ -432,7 +434,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
         persist()
       }
     }
-  }, [song.id, pageSizes.length, effectiveScale, mode])
+  }, [song.id, pageSizes.length, effectiveScale, mode, fit])
 
   const changeMode = (next: 'single' | 'dual'): void => {
     if (next === mode) return
@@ -626,7 +628,7 @@ export function PdfViewer({ song }: { song: Song }): JSX.Element {
       </div>
 
       <div className="relative min-h-0 flex-1">
-        <div ref={scrollRef} data-pdf-scroll className="h-full overflow-auto bg-[#07080a]">
+        <div ref={scrollRef} data-pdf-scroll className="h-full overflow-auto bg-workspace">
           {loading && (
             <div className="flex h-full items-center justify-center gap-2 text-[11px] text-fg-mute">
               <Loader2 size={14} className="animate-spin text-accent" />

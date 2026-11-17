@@ -54,6 +54,7 @@ export function Sidebar(): JSX.Element {
   const activePlaylistId = useLibraryStore((state) => state.activePlaylistId)
   const view = useLibraryStore((state) => state.view)
   const openStudio = useLibraryStore((state) => state.openStudio)
+  const openNewSong = useLibraryStore((state) => state.openNewSong)
   const openImg2Pdf = useLibraryStore((state) => state.openImg2Pdf)
   const setFilter = useLibraryStore((state) => state.setFilter)
   const openPlaylist = useLibraryStore((state) => state.openPlaylist)
@@ -106,6 +107,15 @@ export function Sidebar(): JSX.Element {
           />
           <span className="flex-1 text-left">ChordPro 工坊</span>
           <span className="rounded border border-line px-1 py-px text-[9px] text-fg-mute">编辑</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={openNewSong}
+          className="flex w-full items-center gap-2 rounded-lg py-[6px] pl-8 pr-2.5 text-[11.5px] text-fg-mute transition-colors hover:bg-panel-2 hover:text-accent"
+        >
+          <Plus size={12} />
+          <span className="flex-1 text-left">新建曲谱</span>
         </button>
 
         <button

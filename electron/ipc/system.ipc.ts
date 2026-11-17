@@ -1,5 +1,18 @@
-import { app, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import type { AppInfo } from '../../src/types/api'
+import type { ResolvedTheme, ThemePreference } from '../../src/types/theme'
+import { isThemePreference } from '../../src/types/theme'
+import {
+  currentResolvedTheme,
+  getThemePreference,
+  setThemePreference,
+  subscribeThemeChanged
+} from '../services/theme.service'
+
+interface ThemeState {
+  preference: ThemePreference
+  resolved: ResolvedTheme
+}
 
 export function registerSystemIpc(): void {
   ipcMain.handle('system:info', (): AppInfo => {
@@ -12,6 +25,23 @@ export function registerSystemIpc(): void {
         electron: process.versions.electron ?? '',
         chrome: process.versions.chrome ?? '',
         node: process.versions.node
+      }
+    }
+  })
+
+  ipcMain.handle('system:theme', (): ThemeState => {
+    return { preference: getThemePreference(), resolved: currentResolvedTheme() }
+  })
+
+  ipcMain.handle('system:setTheme', (_event, value: unknown): ThemeState => {
+    if (!isThemePreference(value)) throw new Error('主题设置无效')
+    return setThemePreference(value)
+  })
+
+  subscribeThemeChanged((state) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) {
+        window.webContents.send('system:themeChanged', state)
       }
     }
   })
