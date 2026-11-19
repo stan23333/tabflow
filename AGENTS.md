@@ -17,7 +17,7 @@
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |
-| 打包 | `npm.cmd run build:win`（mac 需在 macOS 上执行 `build:mac`） |
+| 打包 | 本地：`npm.cmd run build:win` / `build:mac`；云端：GitHub Actions `Build` workflow（Windows + Intel Mac，未签名） |
 | 刷新进度快照 | `npm.cmd run state:export`（面板 → `docs/PLAN.md` + `.openchamber/state`） |
 | 导出会话记录 | `npm.cmd run history:export` |
 | 生成迁移包 | `npm.cmd run pack:migration`（输出到父目录的 zip） |
@@ -208,11 +208,12 @@ scripts/                  项目知识快照导出/导入、会话导出
   - `docs/PLAN.md` —— 计划正文快照（只读，不要手改）
   - `.openchamber/state/context.json` + `plans/` —— 笔记 / 待办 / 计划元数据
   - `docs/history/*.md` —— 会话记录
-- 新机器恢复顺序：
-  1. `npm.cmd install`（必要时 `node node_modules/electron/install.js`）
+- 新机器恢复顺序（**Intel Mac**）：
+  1. `npm install`（必要时 `node node_modules/electron/install.js`）
   2. `node scripts/project-state.mjs import`（按新路径重算 projectId）
   3. 在 OpenChamber 把当前文件夹添加为项目 → 检查「项目知识」
-  4. `npm.cmd run dev`
+  4. 需要旧练习数据时：退出应用后把 `migration-data/practice.db` 复制到 `~/Library/Application Support/tabflow/data/`
+  5. `npm run dev`
 - `.git` 不含账号密码，换 git 账号不影响历史；
   推送时设置新的 `user.name` / `user.email` 与 remote 即可。
 - 出发前刷新快照：`npm.cmd run state:export` + `npm.cmd run history:export`。
@@ -225,6 +226,8 @@ scripts/                  项目知识快照导出/导入、会话导出
 | 实时会话库 | `%USERPROFILE%\.local\share\opencode\opencode.db`（数百 MB） | 不迁移；用 `docs/history` 代替 |
 | 导读（Walkthrough）缓存 | `%USERPROFILE%\.config\openchamber\walkthroughs\` | 不迁移，需要时重新生成 |
 | 项目知识的本机副本 | `%USERPROFILE%\.config\openchamber\projects\<projectId>\` | 由 `project-state.mjs import` 生成 |
+| 练习记录 | `%APPDATA%\tabflow\data\practice.db` | **已随迁移包提供**：`migration-data/practice.db`，按 MIGRATION 第 5 节恢复 |
+| 曲库索引 | `%APPDATA%\tabflow\data\library.json` | 路径绑定旧机器，不迁移；新机器重新绑定曲库目录 |
 
 - `projectId = 'path_' + base64url(项目绝对路径，正斜杠，盘符大写)`；
   路径变化必须重算，脚本已内置。
@@ -235,6 +238,7 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 8. 下一步
 
-按 OpenChamber「项目知识 → 计划」里的 Phase 6 执行：
-应用图标、Windows NSIS / macOS dmg 配置、错误边界与性能打磨。
-用户明确同意开始前不要动 Phase 6 之外的任何重构。
+按 OpenChamber「项目知识 → 计划」里的 Phase 9 执行：
+macOS dmg 实测、Windows NSIS（GitHub Actions 云端出包）、README 截图与最终快照。
+交接目标是 **Intel Mac**；功能与稳定性已收口，不要再改功能。
+用户明确同意开始前不要动 Phase 9 之外的任何重构。

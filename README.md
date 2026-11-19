@@ -21,8 +21,13 @@ npm run dev
 ```bash
 npm run build        # 类型检查 + 三端产物（out/）
 npm run build:win    # Windows NSIS 安装包（release/）
-npm run build:mac    # 仅建议在 macOS 上执行
+npm run build:mac    # macOS dmg + zip（arm64 / x64，建议在 macOS 上执行）
+npx electron-builder --mac --x64   # 只要 Intel Mac 产物
 ```
+
+Windows 与 Intel Mac 安装包也可以交给 GitHub Actions：
+Actions → **Build** → Run workflow，选择 `windows` / `mac-intel` / `both`，
+产物在该次运行的 Artifacts 里下载（未签名，SmartScreen / Gatekeeper 会提示）。
 
 ## 已实现
 
@@ -68,8 +73,9 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
   仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
   阶段结束时执行 `npm.cmd run state:export` 刷新。
-- **迁移只需压缩本文件夹**：解压 → `npm.cmd install` → `node scripts/project-state.mjs import`。
-  完整步骤见 [`docs/MIGRATION.md`](docs/MIGRATION.md)。
+- **迁移只需压缩本文件夹**：解压 → `npm install` → `node scripts/project-state.mjs import`。
+  下一台机器是 **Intel Mac**，完整步骤（含练习记录恢复、云端出包）见
+  [`docs/MIGRATION.md`](docs/MIGRATION.md)。
 - 会话记录见 `docs/history/`；给 Agent 的约定、踩坑与阶段闸门见 [`AGENTS.md`](AGENTS.md)。
 
 ## 目录
