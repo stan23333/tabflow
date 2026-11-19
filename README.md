@@ -1,7 +1,7 @@
 # TabFlow
 
 吉他谱管理与 ChordPro 排版工作台（Electron + React + TypeScript）。
-当前处于 **Phase 6（打包与打磨）**：曲库、阅读器、工坊、图片拼谱、练习热力图与明暗主题已完成。
+当前处于 **Phase 9（图标与打包）**：功能与稳定性已收口，图标已接入，待出 Windows 安装包。
 
 ## 运行
 
@@ -24,7 +24,7 @@ npm run build:win    # Windows NSIS 安装包（release/）
 npm run build:mac    # 仅建议在 macOS 上执行
 ```
 
-## 已实现（Phase 6）
+## 已实现
 
 - Electron 45 + electron-vite 6 + React 19 + TypeScript 5.9 + Tailwind CSS 4
 - 主进程 / preload / 渲染进程三端分离，`contextIsolation` + `sandbox` 开启
@@ -52,16 +52,19 @@ npm run build:mac    # 仅建议在 macOS 上执行
 - 主题：浅色 / 深色 / 跟随系统；`nativeTheme` 同步 Windows 标题栏按钮与 macOS 原生控件
 - 阅读器头部压缩为单行，PDF 默认「适应页面」，打开即见整页
 - ChordPro 阅读预览（和弦行内高亮、段落注释）
+- 紧凑阅读：右侧 2 / 3 列指法图，无内部滚动条
 - macOS `hiddenInset` 与 Windows `titleBarOverlay` 自适应顶栏
-- 中文 UI、暗色设计 token
+- 多曲库文件夹、批量删除到系统回收站、曲目 / 文件夹重命名
+- 错误边界与错误日志（`userData/logs`），异常不白屏
+- 中文 UI、明暗主题 token、应用图标（ico / icns）
 
 ## 尚未接入
 
-- Phase 6：打包图标、错误边界、性能打磨
+- Phase 9：Windows NSIS 安装包、macOS 配置审阅、README 截图（图标已就绪）
 
 ## 进度与迁移
 
-- Phase 0–Phase 5 已完成；Phase 6（打包与打磨）待开工。
+- Phase 0–8 已完成；Phase 9（图标与打包）进行中：图标已接入，待出包。
 - 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
   仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
   阶段结束时执行 `npm.cmd run state:export` 刷新。

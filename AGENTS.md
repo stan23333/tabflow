@@ -13,7 +13,7 @@
 | 项 | 值 |
 |---|---|
 | 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 8 已验收，Phase 6 稳定性进行中；Phase 9 图标与打包（永远最后） |
+| 当前阶段 | Phase 0–8 完成；Phase 9 图标与打包进行中（图标已接入） |
 | 运行 | `npm.cmd run dev` |
 | 类型检查 | `npm.cmd run typecheck` |
 | 构建 | `npm.cmd run build` |

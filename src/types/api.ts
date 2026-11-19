@@ -151,6 +151,10 @@ export interface SystemApi {
   setTheme: (preference: ThemePreference) => Promise<ThemeState>
   /** 系统外观或主题设置变化时推送。返回取消订阅函数。 */
   onThemeChanged: (callback: (state: ThemeState) => void) => () => void
+  /** 渲染层错误写入主进程日志。 */
+  logError: (message: string, detail?: string) => void
+  /** 打开日志目录。 */
+  openLogs: () => Promise<void>
   /** 在 Finder / 资源管理器中定位文件。 */
   reveal: (filePath: string) => Promise<void>
   /** 用系统默认浏览器打开 https 链接。 */

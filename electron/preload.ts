@@ -82,6 +82,9 @@ const api: TabflowApi = {
         ipcRenderer.removeListener('system:themeChanged', listener)
       }
     },
+    logError: (message: string, detail?: string) =>
+      ipcRenderer.send('system:logError', message, detail),
+    openLogs: () => ipcRenderer.invoke('system:openLogs'),
     reveal: (filePath: string) => ipcRenderer.invoke('system:reveal', filePath),
     openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
     pathForFile: (file: unknown) => {

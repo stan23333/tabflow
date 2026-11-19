@@ -8,6 +8,7 @@ import {
   setThemePreference,
   subscribeThemeChanged
 } from '../services/theme.service'
+import { openLogDirectory, writeLog } from '../services/logger.service'
 
 interface ThemeState {
   preference: ThemePreference
@@ -32,6 +33,13 @@ export function registerSystemIpc(): void {
   ipcMain.handle('system:theme', (): ThemeState => {
     return { preference: getThemePreference(), resolved: currentResolvedTheme() }
   })
+
+  ipcMain.on('system:logError', (_event, message: unknown, detail: unknown) => {
+    if (typeof message !== 'string' || !message) return
+    void writeLog('error', `renderer: ${message}`, typeof detail === 'string' ? detail : undefined)
+  })
+
+  ipcMain.handle('system:openLogs', (): Promise<void> => openLogDirectory())
 
   ipcMain.handle('system:setTheme', (_event, value: unknown): ThemeState => {
     if (!isThemePreference(value)) throw new Error('主题设置无效')

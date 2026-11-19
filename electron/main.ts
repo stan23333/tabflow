@@ -20,8 +20,10 @@ import {
   themeWindowBackground,
   TITLE_BAR_HEIGHT
 } from './services/theme.service'
+import { initLogger, installMainLogging, writeLog } from './services/logger.service'
 
 const RENDERER_ROOT = join(__dirname, '../renderer')
+const STARTED_AT = Date.now()
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -87,6 +89,7 @@ function createWindow(): void {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show()
+    void writeLog('info', 'window ready', `ready in ${Date.now() - STARTED_AT}ms`)
   })
 
   mainWindow.on('closed', () => {
@@ -98,6 +101,10 @@ function createWindow(): void {
       void shell.openExternal(url)
     }
     return { action: 'deny' }
+  })
+
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    void writeLog('error', 'render-process-gone', JSON.stringify(details))
   })
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
@@ -200,6 +207,14 @@ function registerLocalFileProtocol(): void {
 }
 
 async function bootstrap(): Promise<void> {
+  installMainLogging()
+  await initLogger()
+  void writeLog(
+    'info',
+    'bootstrap',
+    `version=${app.getVersion()} platform=${process.platform} arch=${process.arch}`
+  )
+
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.tabflow.desktop')
   }
