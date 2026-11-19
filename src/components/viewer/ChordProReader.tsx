@@ -3,6 +3,7 @@ import type { JSX } from 'react'
 import { ChordProFormatter, ChordProParser, Key } from 'chordsheetjs'
 import { Loader2, Minus, Plus, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
 import { ChordProPaper } from '@/components/viewer/ChordProPaper'
+import { ChordDiagramColumn } from '@/components/viewer/ChordDiagramColumn'
 import { ChordProPreview, parseChordProPreview } from '@/components/viewer/ChordProPreview'
 import type { Song } from '@/types/song'
 
@@ -195,14 +196,17 @@ export function ChordProReader({
         )}
 
         {!loading && !error && source !== null && layout === 'compact' && (
-          <div className="mx-auto w-full max-w-[820px] px-7 py-6">
-            <div className="mb-2.5 flex items-center gap-1.5 text-[11px] text-fg-mute">
-              <Sparkles size={10} className="text-accent/70" />
-              ChordPro 阅读预览
+          <div className="flex items-start gap-4 px-5 py-5">
+            <div className="min-w-0 flex-1">
+              <div className="mb-2.5 flex items-center gap-1.5 text-[11px] text-fg-mute">
+                <Sparkles size={10} className="text-accent/70" />
+                ChordPro 阅读预览
+              </div>
+              <div className="rounded-xl border border-line bg-paper px-7 py-6 shadow-[0_18px_40px_-28px_var(--shadow-strong)]">
+                <ChordProPreview source={displaySource} />
+              </div>
             </div>
-            <div className="rounded-xl border border-line bg-paper px-7 py-6 shadow-[0_18px_40px_-28px_var(--shadow-strong)]">
-              <ChordProPreview source={displaySource} />
-            </div>
+            <ChordDiagramColumn source={displaySource} />
           </div>
         )}
       </div>
