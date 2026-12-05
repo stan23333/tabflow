@@ -1,7 +1,7 @@
 # TabFlow
 
 吉他谱管理与 ChordPro 排版工作台（Electron + React + TypeScript）。
-当前处于 **Phase 9（图标与打包）**：功能与稳定性已收口，图标已接入，待出 Windows 安装包。
+功能与稳定性已收口，应用图标已接入；剩余工作是 Windows 安装包与 macOS 打包配置的收尾。
 
 ## 运行
 
@@ -65,18 +65,11 @@ Actions → **Build** → Run workflow，选择 `windows` / `mac-intel` / `both`
 
 ## 尚未接入
 
-- Phase 9：Windows NSIS 安装包、macOS 配置审阅、README 截图（图标已就绪）
+- Windows NSIS 安装包、macOS 打包配置审阅、README 截图（图标已就绪）
 
-## 进度与迁移
+## 开发约定
 
-- Phase 0–8 已完成；Phase 9（图标与打包）进行中：图标已接入，待出包。
-- 进度在 OpenChamber 右侧栏「项目知识 → 计划 / 待办」维护；
-  仓库内的 `docs/PLAN.md` 与 `.openchamber/state/` 是导出快照，
-  阶段结束时执行 `npm.cmd run state:export` 刷新。
-- **迁移只需压缩本文件夹**：解压 → `npm install` → `node scripts/project-state.mjs import`。
-  下一台机器是 **Intel Mac**，完整步骤（含练习记录恢复、云端出包）见
-  [`docs/MIGRATION.md`](docs/MIGRATION.md)。
-- 会话记录见 `docs/history/`；给 Agent 的约定、踩坑与阶段闸门见 [`AGENTS.md`](AGENTS.md)。
+给 Agent 与后续维护者的技术约定、踩坑记录与验收流程见 [`AGENTS.md`](AGENTS.md)。
 
 ## 目录
 
@@ -86,12 +79,6 @@ src/                   渲染层（React + zustand）
 src/components/chordpro/  ChordPro 工坊、指法图、A4 打印模板
 src/components/img2pdf/   图片拼谱、排序卡片、导出弹窗
 src/components/practice/  练习热力图与当日记录
-samples/               内置示例曲谱（随应用打包）
-docs/PLAN.md           进度快照（由项目知识面板导出）
-docs/MIGRATION.md      换机器 / 交接步骤
-docs/history/          会话记录（Markdown）
-scripts/               项目知识快照与会话导出脚本
-.openchamber/state/    项目知识快照（计划 / 待办 / 笔记）
 AGENTS.md              给 Agent 的项目约定与踩坑记录
 ```
 

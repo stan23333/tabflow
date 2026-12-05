@@ -180,11 +180,6 @@ export function LibraryFoldersModal(): JSX.Element | null {
                     ) : (
                       <p className="flex items-center gap-1.5">
                         <span className="truncate text-[13px] font-medium text-fg">{baseName(root.path)}</span>
-                        {root.isSample && (
-                          <span className="shrink-0 rounded border border-accent/25 bg-accent-soft/60 px-1.5 py-px text-[10px] text-accent">
-                            示例曲库
-                          </span>
-                        )}
                       </p>
                     )}
                     <p className="truncate text-[10.5px] text-fg-mute" title={root.path}>
@@ -207,33 +202,29 @@ export function LibraryFoldersModal(): JSX.Element | null {
                     >
                       <RefreshCw size={11} />
                     </button>
-                    {!root.isSample && (
-                      <button
-                        type="button"
-                        aria-label="重命名目录"
-                        title="重命名目录"
-                        onClick={() => startRename(root)}
-                        disabled={busyId !== null || scanning || editingId !== null}
-                        className="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel text-fg-mute transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
-                      >
-                        <PencilLine size={11} />
-                      </button>
-                    )}
-                    {!root.isSample && (
-                      <button
-                        type="button"
-                        aria-label="移除目录"
-                        title="移除目录（不删文件）"
-                        onClick={() => void handleRemove(root)}
-                        disabled={busyId !== null || scanning}
-                        className={cn(
-                          'grid h-7 w-7 place-items-center rounded-md border border-line bg-panel text-fg-mute transition-colors',
-                          'hover:border-danger/40 hover:text-danger disabled:opacity-40'
-                        )}
-                      >
-                        <Trash2 size={11} />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      aria-label="重命名目录"
+                      title="重命名目录"
+                      onClick={() => startRename(root)}
+                      disabled={busyId !== null || scanning || editingId !== null}
+                      className="grid h-7 w-7 place-items-center rounded-md border border-line bg-panel text-fg-mute transition-colors hover:border-line-strong hover:text-fg disabled:opacity-40"
+                    >
+                      <PencilLine size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="移除目录"
+                      title="移除目录（不删文件）"
+                      onClick={() => void handleRemove(root)}
+                      disabled={busyId !== null || scanning}
+                      className={cn(
+                        'grid h-7 w-7 place-items-center rounded-md border border-line bg-panel text-fg-mute transition-colors',
+                        'hover:border-danger/40 hover:text-danger disabled:opacity-40'
+                      )}
+                    >
+                      <Trash2 size={11} />
+                    </button>
                   </div>
                 </div>
               </div>

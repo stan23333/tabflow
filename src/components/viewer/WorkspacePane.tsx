@@ -4,7 +4,6 @@ import {
   FilePlus2,
   FileText,
   FolderOpen,
-  Layers,
   ListMusic,
   ListPlus,
   Loader2,
@@ -12,7 +11,6 @@ import {
   PenLine,
   Pencil,
   Play,
-  Sparkles,
   Square
 } from 'lucide-react'
 import { ChordProReader } from '@/components/viewer/ChordProReader'
@@ -36,13 +34,11 @@ function Meta({ label, value, mono }: { label: string; value: string; mono?: boo
 function FeatureCard({
   icon,
   title,
-  description,
-  phase
+  description
 }: {
   icon: ReactNode
   title: string
   description: string
-  phase: string
 }): JSX.Element {
   return (
     <div className="rounded-xl border border-line bg-panel/70 p-3.5 transition-colors hover:border-line-strong">
@@ -51,7 +47,6 @@ function FeatureCard({
           {icon}
         </span>
         <span className="text-[13px] font-medium text-fg">{title}</span>
-        <span className="ml-auto rounded border border-line px-1.5 py-px text-[10px] text-fg-mute">{phase}</span>
       </div>
       <p className="mt-2 text-[11.5px] leading-relaxed text-fg-mute">{description}</p>
     </div>
@@ -67,12 +62,7 @@ function WelcomePane(): JSX.Element {
   return (
     <div className="workspace-glow h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-[760px] px-10 py-10">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft/60 px-2 py-0.5 text-[11px] text-accent">
-          <Sparkles size={10} />
-          Phase 6 · 打磨
-        </span>
-
-        <h1 className="mt-4 text-[33px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
+        <h1 className="text-[33px] font-semibold leading-[1.22] tracking-[-0.02em] text-fg">
           把吉他谱放回硬盘，
           <br />
           把排版交还给 TabFlow。
@@ -80,7 +70,6 @@ function WelcomePane(): JSX.Element {
 
         <p className="mt-3 max-w-[600px] text-[13.5px] leading-relaxed text-fg-dim">
           曲谱管理工作台：扫描你自己的文件夹，读 ChordPro 与 PDF，实时移调、和弦指法图、图片拼谱与练习统计。
-          当前已完成索引、阅读器、工坊、拼谱与练习热力图。
         </p>
 
         <div className="mt-6 flex items-center gap-2">
@@ -102,7 +91,7 @@ function WelcomePane(): JSX.Element {
             新建曲谱
           </button>
           <span className="text-[11.5px] text-fg-mute">
-            {songs.length > 0 ? `当前曲库已有 ${songs.length} 首曲谱` : '也可以直接浏览左侧示例曲库'}
+            {songs.length > 0 ? `当前曲库已有 ${songs.length} 首曲谱` : '先添加一个曲谱文件夹开始'}
           </span>
         </div>
 
@@ -111,34 +100,22 @@ function WelcomePane(): JSX.Element {
             icon={<Music2 size={13} />}
             title="ChordPro 工坊"
             description="分屏编辑器 + 实时预览、和弦指法图多把位、移调与 A4 PDF 导出。"
-            phase="已完成"
           />
           <FeatureCard
             icon={<FileText size={13} />}
             title="PDF 阅读器"
             description="pdf.js 渲染、单双页切换、50–400% 缩放、自动滚屏与阅读位置记忆。"
-            phase="已完成"
           />
           <FeatureCard
             icon={<FileImage size={13} />}
             title="图片拼谱"
             description="拖拽排序、旋转校正、A4 合成与质量选择，导出后自动入库。"
-            phase="已完成"
           />
           <FeatureCard
             icon={<ListMusic size={13} />}
             title="歌单与练习"
             description="歌单拖拽、最近练习、计时与 GitHub 风格热力图。"
-            phase="已完成"
           />
-        </div>
-
-        <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-line bg-panel/60 p-3.5">
-          <Layers size={13} className="mt-0.5 shrink-0 text-fg-mute" />
-          <p className="text-[11.5px] leading-relaxed text-fg-mute">
-            已实现：常驻索引与文件监听、元数据 / 歌单、PDF 阅读器、ChordPro 工坊与 A4 导出、
-            图片拼谱、练习计时与日 / 周 / 月 / 年热力图。
-          </p>
         </div>
       </div>
     </div>
@@ -146,19 +123,15 @@ function WelcomePane(): JSX.Element {
 }
 
 function ContentPlaceholder({ song }: { song: Song }): JSX.Element {
-  const isPdf = song.sourceType === 'pdf'
-
   return (
     <div className="flex h-full items-center justify-center px-8">
       <div className="w-full max-w-[480px] rounded-xl border border-line bg-panel/70 p-6 text-center">
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl border border-line bg-panel-2 text-fg-mute">
-          {isPdf ? <FileText size={20} /> : <FileImage size={20} />}
+          <FileImage size={20} />
         </div>
-        <p className="mt-3 text-[14px] font-medium text-fg">
-          {isPdf ? 'PDF 阅读器将在 Phase 2 接入' : '图片谱阅览将在 Phase 4 接入'}
-        </p>
+        <p className="mt-3 text-[14px] font-medium text-fg">图片谱暂不支持内置预览</p>
         <p className="mt-1.5 text-[12px] leading-relaxed text-fg-mute">
-          当前 demo 已完成文件索引与安全读取通道。下一步会用 pdf.js 渲染页面，并支持双页、缩放与自动滚屏。
+          可以在系统里打开原文件查看，或把图片导入「图片拼谱」合成 A4 PDF。
         </p>
         <p className="mt-3 truncate font-mono text-[11px] text-fg-mute" title={song.filePath}>
           {song.fileName}
@@ -279,7 +252,6 @@ function SongDetail({ song }: { song: Song }): JSX.Element {
           <Meta label="最近练习" value={song.lastOpenedAt ? formatDate(song.lastOpenedAt) : '—'} />
           <Meta label="大小" value={formatBytes(song.fileSize)} />
           <Meta label="更新" value={formatDate(song.updatedAt)} />
-          {song.isSample && <span className="text-[11px] text-accent/80">示例曲库</span>}
           {song.tags.slice(0, 4).map((tag) => (
             <span
               key={tag}

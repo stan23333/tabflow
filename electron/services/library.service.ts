@@ -37,8 +37,6 @@ const RENAME_WINDOW_MS = 10_000
 const WATCH_DEBOUNCE_MS = 300
 const EMIT_THROTTLE_MS = 200
 
-const SAMPLE_ROOT_ID = 'built-in-samples'
-
 type FileMeta = Pick<Song, 'title' | 'artist' | 'key' | 'capo' | 'bpm' | 'tags'>
 type WatchKind = 'upsert' | 'remove'
 
@@ -598,22 +596,11 @@ async function processWatchBatch(operations: WatchOperation[]): Promise<void> {
   }
 }
 
-export async function initLibrary(samplesDirectory: string): Promise<void> {
+export async function initLibrary(): Promise<void> {
   await initDatabase()
   const database = getDatabase()
 
   purgeExpiredOrphans()
-
-  if (!database.roots.some((root) => root.isSample)) {
-    database.roots.push({
-      id: SAMPLE_ROOT_ID,
-      path: samplesDirectory,
-      isSample: true,
-      addedAt: Date.now(),
-      lastScanAt: 0
-    })
-    touchDatabase()
-  }
 
   for (const root of database.roots) {
     allowRoot(root.path)

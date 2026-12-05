@@ -1,10 +1,8 @@
 # AGENTS.md — TabFlow 开发说明（给 Agent 与新接手的自己）
 
 > 本文件是**项目级约定**，每次在这个仓库里干活前先读一遍。
-> 进度真相源：OpenChamber「项目知识 → 计划 / 待办」。
-> 仓库里的 `docs/PLAN.md` 与 `.openchamber/state/` 是**导出快照**，
-> 每阶段结束运行 `npm.cmd run state:export` 刷新；迁移只依赖这些快照。
-> 最后更新：2026-11-17
+> 进度只在本地工具里维护，不写进仓库。
+> 最后更新：2026-11-20
 
 ---
 
@@ -12,18 +10,14 @@
 
 | 项 | 值 |
 |---|---|
-| 项目根 | `E:\personal_project\tabflow`（**独立 git 仓库**，父目录不是仓库） |
-| 当前阶段 | Phase 0–8 完成；Phase 9 图标与打包进行中（图标已接入） |
-| 运行 | `npm.cmd run dev` |
-| 类型检查 | `npm.cmd run typecheck` |
-| 构建 | `npm.cmd run build` |
-| 打包 | 本地：`npm.cmd run build:win` / `build:mac`；云端：GitHub Actions `Build` workflow（Windows + Intel Mac，未签名） |
-| 刷新进度快照 | `npm.cmd run state:export`（面板 → `docs/PLAN.md` + `.openchamber/state`） |
-| 导出会话记录 | `npm.cmd run history:export` |
-| 生成迁移包 | `npm.cmd run pack:migration`（输出到父目录的 zip） |
-| 分支 | `master`（Phase 0 已提交） |
+| 项目根 | 仓库根目录（**独立 git 仓库**，父目录不是仓库） |
+| 运行 | `npm run dev` |
+| 类型检查 | `npm run typecheck` |
+| 构建 | `npm run build` |
+| 打包 | 本地：`npm run build:win` / `build:mac`；云端：GitHub Actions `Build` workflow（Windows + Intel Mac，未签名） |
+| 分支 | `master` |
 
-> **Windows 必须用 `npm.cmd`**：本机 PowerShell 执行策略禁止运行 `npm.ps1`。
+> **Windows 上如果 `npm.ps1` 被 PowerShell 策略拦截，改用 `npm.cmd`。**
 > 依赖安装脚本被 npm 策略拦截过，若 `node_modules/electron/dist` 缺失：
 > `node node_modules/electron/install.js`（国内网络先设 `$env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"`）。
 
@@ -54,7 +48,7 @@
 
 ```
 electron/
-  main.ts                 窗口创建、local-file:// 协议、单实例锁、启动示例曲库扫描
+  main.ts                 窗口创建、local-file:// 协议、单实例锁、启动索引恢复
   preload.ts              contextBridge 暴露 window.api（白名单方法）
   ipc/library.ipc.ts      绑定文件夹、扫描、读取文本
   ipc/system.ipc.ts       平台信息、在文件夹中显示、打开外链
@@ -84,10 +78,6 @@ src/
   components/chordpro/    ChordProStudio / SyntaxToolbar / ChordDiagramBar / PrintTemplate
   components/img2pdf/     ImageToPdfStudio / SortableImageCard / ExportPdfModal
   components/practice/    PracticeHeatmap（日/周/月/年 + 记录弹窗）
-samples/                  内置示例曲库（随应用打包）
-docs/                     进度快照（PLAN.md）、迁移指南、会话记录
-scripts/                  项目知识快照导出/导入、会话导出
-.openchamber/state/       项目知识快照（计划 / 待办 / 笔记）
 ```
 
 ---
@@ -134,8 +124,8 @@ scripts/                  项目知识快照导出/导入、会话导出
   `system:themeChanged`。
 - 配色一律用 `src/index.css` 的 `--color-*` token；亮色覆盖在
   `:root[data-theme='light']`，不要在组件里写死十六进制。
-- 扫描结果里的 `isSample` 用来区分内置示例目录，UI 上不要把它当成用户曲库。
-- 曲库根目录只在用户主动「绑定文件夹」或扫描示例库时加入白名单，不要提供任意路径读取接口。
+- 扫描结果里的 `isSample` 字段为兼容旧索引保留，不再创建内置示例目录。
+- 曲库根目录只在用户主动「绑定文件夹」时加入白名单，不要提供任意路径读取接口。
 
 ---
 
@@ -176,7 +166,6 @@ scripts/                  项目知识快照导出/导入、会话导出
 - **node:sqlite**：Electron 45 自带 Node 24.22，可直接 `import { DatabaseSync } from 'node:sqlite'`；
   不需要 native rebuild。日期统计按**本地时区**存 `YYYY-MM-DD`，不要用 UTC。
 - **练习库**：`practice.db` 独立于 `library.json`；删除它只清练习记录，不动曲库。
-- **示例曲库路径**：`app.getAppPath()/samples`，打包时由 `electron-builder.yml` 的 `files` 带进去。
 - **索引库位置**：`app.getPath('userData')/data/library.json`；本地清空索引直接删这个文件（不要做 UI 清库入口）。
 - **chokidar 4**：主进程用命名导入 `import { watch } from 'chokidar'`，不要升到纯 ESM 的 v6。
 - **监听时序**：`awaitWriteFinish` 400ms + 300ms 批处理；改名识别靠「大小 + 前 128KB 哈希」，测试时等约 1s 再断言。
@@ -186,12 +175,12 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ## 6. 每阶段验收方式
 
-1. `npm.cmd run typecheck` 零错误。
-2. `npm.cmd run build` 三端产物通过。
+1. `npm run typecheck` 零错误。
+2. `npm run build` 三端产物通过。
 3. 启动应用人工冒烟：窗口、扫描、搜索、选中、预览、快捷键。
 4. 需要看真实渲染时可用 CDP（临时手段，不写进产品代码）：
-   ```powershell
-   node_modules\electron\dist\electron.exe . --remote-debugging-port=9222
+   ```bash
+   node_modules/electron/dist/electron . --remote-debugging-port=9222
    ```
    然后通过 `http://127.0.0.1:9222/json` 拿页面，用 Node 内置 `WebSocket` 调
    `Page.captureScreenshot` 截图核对。
@@ -199,46 +188,7 @@ scripts/                  项目知识快照导出/导入、会话导出
 
 ---
 
-## 7. 迁移到另一台机器（只压 tabflow）
+## 7. 下一步
 
-完整步骤见 [`docs/MIGRATION.md`](docs/MIGRATION.md)，这里只列约束：
-
-- 压缩包只包含 `tabflow`，**排除** `node_modules/`、`out/`、`release/`。
-- 进度、待办、计划正文、会话记录都已快照进仓库：
-  - `docs/PLAN.md` —— 计划正文快照（只读，不要手改）
-  - `.openchamber/state/context.json` + `plans/` —— 笔记 / 待办 / 计划元数据
-  - `docs/history/*.md` —— 会话记录
-- 新机器恢复顺序（**Intel Mac**）：
-  1. `npm install`（必要时 `node node_modules/electron/install.js`）
-  2. `node scripts/project-state.mjs import`（按新路径重算 projectId）
-  3. 在 OpenChamber 把当前文件夹添加为项目 → 检查「项目知识」
-  4. 需要旧练习数据时：退出应用后把 `migration-data/practice.db` 复制到 `~/Library/Application Support/tabflow/data/`
-  5. `npm run dev`
-- `.git` 不含账号密码，换 git 账号不影响历史；
-  推送时设置新的 `user.name` / `user.email` 与 remote 即可。
-- 出发前刷新快照：`npm.cmd run state:export` + `npm.cmd run history:export`。
-
-### 7.1 哪些东西不在仓库里
-
-| 数据 | 位置 | 处理 |
-|---|---|---|
-| API 密钥 / 应用设置 | `%USERPROFILE%\.config\openchamber\settings.json`、`auth.json`、`jwt-secret` | 新机器重新登录；**禁止入库** |
-| 实时会话库 | `%USERPROFILE%\.local\share\opencode\opencode.db`（数百 MB） | 不迁移；用 `docs/history` 代替 |
-| 导读（Walkthrough）缓存 | `%USERPROFILE%\.config\openchamber\walkthroughs\` | 不迁移，需要时重新生成 |
-| 项目知识的本机副本 | `%USERPROFILE%\.config\openchamber\projects\<projectId>\` | 由 `project-state.mjs import` 生成 |
-| 练习记录 | `%APPDATA%\tabflow\data\practice.db` | **已随迁移包提供**：`migration-data/practice.db`，按 MIGRATION 第 5 节恢复 |
-| 曲库索引 | `%APPDATA%\tabflow\data\library.json` | 路径绑定旧机器，不迁移；新机器重新绑定曲库目录 |
-
-- `projectId = 'path_' + base64url(项目绝对路径，正斜杠，盘符大写)`；
-  路径变化必须重算，脚本已内置。
-- 导读（Walkthrough）是对某次改动的 AI 引导式阅读，**不是进度记录**；
-  进度以项目知识面板与 `docs/PLAN.md` 快照为准。
-
----
-
-## 8. 下一步
-
-按 OpenChamber「项目知识 → 计划」里的 Phase 9 执行：
-macOS dmg 实测、Windows NSIS（GitHub Actions 云端出包）、README 截图与最终快照。
-交接目标是 **Intel Mac**；功能与稳定性已收口，不要再改功能。
-用户明确同意开始前不要动 Phase 9 之外的任何重构。
+收尾工作：macOS dmg 实测、Windows NSIS（GitHub Actions 云端出包）、README 截图。
+功能与稳定性已收口；开始任何重构前先和用户确认。

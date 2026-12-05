@@ -122,9 +122,9 @@ function createWindow(): void {
   }
 }
 
-/** 启动时把内置示例曲库扫描成「已绑定曲库」，让首次打开就有真实数据可浏览。 */
-async function prepareSampleLibrary(): Promise<void> {
-  await initLibrary(join(app.getAppPath(), 'samples'))
+/** 启动时初始化索引库、文件监听与后台补扫。 */
+async function prepareLibrary(): Promise<void> {
+  await initLibrary()
 }
 
 function toFileSystemPath(requestUrl: string): string {
@@ -230,7 +230,7 @@ async function bootstrap(): Promise<void> {
   applyWindowTheme()
   // 跟随系统时，系统外观切换后同步窗口底色、标题栏按钮与渲染层。
   nativeTheme.on('updated', () => handleSystemThemeChange())
-  await prepareSampleLibrary()
+  await prepareLibrary()
   await initPracticeService()
   createWindow()
 }

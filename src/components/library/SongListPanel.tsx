@@ -110,11 +110,6 @@ function SongRow({
           <span className={cn('truncate text-[13.5px] font-medium', active ? 'text-fg' : 'text-fg-dim group-hover:text-fg')}>
             {song.title}
           </span>
-          {song.isSample && (
-            <span className="shrink-0 rounded border border-line bg-panel px-1 py-px text-[10px] text-fg-mute">
-              示例
-            </span>
-          )}
         </div>
         <div className="mt-[3px] flex items-center gap-1.5 text-[11.5px] text-fg-mute">
           <span className="truncate">{song.artist}</span>

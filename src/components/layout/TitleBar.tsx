@@ -17,7 +17,6 @@ const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; Icon: typeof
 
 export function TitleBar(): JSX.Element {
   const folder = useLibraryStore((state) => state.folder)
-  const isSample = useLibraryStore((state) => state.isSample)
   const preference = useThemeStore((state) => state.preference)
   const setPreference = useThemeStore((state) => state.setPreference)
 
@@ -39,9 +38,6 @@ export function TitleBar(): JSX.Element {
           className="h-7 w-7 shrink-0 rounded-[7px] shadow-[0_1px_0_rgba(255,255,255,0.18)_inset]"
         />
         <span className="text-[14px] font-semibold tracking-[0.02em] text-fg">TabFlow</span>
-        <span className="rounded-full border border-line bg-panel-2 px-1.5 py-px text-[11px] text-fg-mute">
-          demo
-        </span>
       </div>
 
       <div className="h-4 w-px shrink-0 bg-line" />
@@ -51,11 +47,6 @@ export function TitleBar(): JSX.Element {
         <span className="truncate" style={{ maxWidth: 380 }} title={folder ?? undefined}>
           {folderLabel}
         </span>
-        {isSample && (
-          <span className="shrink-0 rounded border border-accent/25 bg-accent-soft/60 px-1.5 py-px text-[11px] text-accent">
-            示例曲库
-          </span>
-        )}
       </div>
 
       <div className="no-drag ml-auto flex items-center gap-0.5 rounded-lg border border-line bg-panel-2 p-0.5">

@@ -1,6 +1,6 @@
 {
   "name": "tabflow",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "TabFlow — 吉他谱管理与 ChordPro 排版工作台",
   "main": "./out/main/index.js",
@@ -14,11 +14,7 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "build": "npm run typecheck && electron-vite build",
     "build:win": "npm run build && electron-builder --win --x64",
-    "build:mac": "npm run build && electron-builder --mac",
-    "state:export": "node scripts/project-state.mjs export",
-    "state:import": "node scripts/project-state.mjs import",
-    "history:export": "node scripts/export-session.mjs --latest --out docs/history/session-latest.md",
-    "pack:migration": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-migration.ps1"
+    "build:mac": "npm run build && electron-builder --mac"
   },
   "dependencies": {
     "@tombatossals/chords-db": "^0.5.1",
