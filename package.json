@@ -13,8 +13,8 @@
     "typecheck:web": "tsc -p tsconfig.web.json --noEmit",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "build": "npm run typecheck && electron-vite build",
-    "build:win": "npm run build && electron-builder --win --x64",
-    "build:mac": "npm run build && electron-builder --mac"
+    "build:win": "npm run build && electron-builder --win --x64 --publish never",
+    "build:mac": "npm run build && electron-builder --mac --publish never"
   },
   "dependencies": {
     "@tombatossals/chords-db": "^0.5.1",
