@@ -1,4 +1,4 @@
-# TabFlow
+<h1><img src="src/assets/app-icon.png" width="40" height="40" alt="TabFlow" align="absmiddle"> TabFlow</h1>
 
 ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-111?style=flat-square)
 ![electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron&logoColor=white)
