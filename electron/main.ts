@@ -68,7 +68,7 @@ function createWindow(): void {
     ...(existsSync(windowIcon) ? { icon: windowIcon } : {}),
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     ...(isMac
-      ? { trafficLightPosition: { x: 18, y: 16 } }
+      ? { trafficLightPosition: { x: 20, y: 18 } }
       : {
           titleBarOverlay: {
             color: windowBackground,

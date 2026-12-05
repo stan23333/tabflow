@@ -26,7 +26,7 @@ export function TitleBar(): JSX.Element {
     <header
       className="drag-region flex h-[48px] shrink-0 items-center gap-3 border-b border-line bg-ink px-4"
       style={{
-        paddingLeft: IS_MAC ? 92 : 16,
+        paddingLeft: IS_MAC ? 84 : 16,
         paddingRight: IS_MAC ? 16 : 150
       }}
     >
